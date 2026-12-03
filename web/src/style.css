@@ -39,6 +39,7 @@ nav a:hover, figcaption a:hover, .site-footer p a:hover { text-decoration: under
 .hero { display: grid; grid-template-columns: 1.25fr 1fr; gap: 62px; align-items: center; padding-block: 63px 57px; border-bottom: 1px solid var(--line); }
 .product-label { width: max-content; color: var(--accent); font-size: 13px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; margin-bottom: 14px; }
 .hero h1 { font-size: clamp(41px, 5.9vw, 76px); line-height: 1.15; font-weight: 700; letter-spacing: -.045em; margin-block: 0 16px; }
+.hero h1 bdi { display: inline-block; font-size: .71em; letter-spacing: -.025em; vertical-align: .04em; }
 .intro { max-width: 510px; color: var(--muted); font-size: 19px; line-height: 1.7; margin-bottom: 21px; }
 .install-link { padding-inline: 17px; height: 42px; border-radius: 6px; }
 .reference { margin: 0; padding: 8px; background: var(--inset); border: 1px solid var(--line); border-radius: 9px; }
@@ -69,10 +70,12 @@ nav a:hover, figcaption a:hover, .site-footer p a:hover { text-decoration: under
 .copy-error { display: block; font-size: 13px; color: var(--accent); }
 .prompt { align-items: start; background: var(--surface); padding: 16px; border: 1px solid var(--line); border-radius: 7px; }
 .prompt p { max-width: 760px; line-height: 1.75; }
-.tool-list { display: grid; }
-.tool-list > div { display: grid; grid-template-columns: minmax(170px, 1fr) 3fr; gap: 14px; border-top: 1px solid var(--line); padding: 12px 0; }
-.tool-list dt { width: max-content; max-width: 100%; overflow-wrap: anywhere; font: 13px ui-monospace, monospace; color: var(--accent); }
-.tool-list dd { margin: 0; color: var(--muted); }
+.category-options { display: flex; gap: 8px; flex-wrap: wrap; }
+.reference-links { display: grid; }
+.reference-links li { border-top: 1px solid var(--line); }
+.reference-links a { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block: 12px; }
+.reference-links a:hover bdi, .category-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+.category-link { display: inline-flex; width: fit-content; align-items: center; gap: 5px; color: var(--muted); font-size: 14px; }
 .site-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 88px; }
 .site-footer .wordmark { font-size: 31px; }
 .site-footer p { color: var(--muted); font-size: 14px; }
@@ -88,8 +91,6 @@ nav a:hover, figcaption a:hover, .site-footer p a:hover { text-decoration: under
   .header-inner nav { gap: 13px; font-size: 14px; }
   .wordmark { font-size: 32px; }
   .endpoint, .prompt { align-items: start; flex-wrap: wrap; }
-  .tool-list > div { grid-template-columns: minmax(0, 1fr); gap: 5px; }
   .section-heading h2 { font-size: 30px; }
 }
-@media (max-width: 370px) { .wide-break { display: none; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .theme-toggle svg { transition: none; } }

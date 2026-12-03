@@ -76,3 +76,7 @@ The gallery uses Ilham MCP as its source. Tend informed the concise Arabic wordi
 ## Installation-first website
 
 Inspo's home page puts a copyable install command beside its explanation of the product. ملهم follows that setup-first structure with Arabic instructions and tabs for the four supported clients. The title and sample prompt describe capabilities verified through the public Ilham MCP server. Its screenshot of Nashra and published Thmanyah Sans label show the kind of reference an agent receives. [Inspo](https://inspomcp.dev/) · [Nashra on Ilham](https://ilham.io/websites/nashra/)
+
+### Copy and category examples
+
+The public guide now uses the same «تغذية بصرية» terminology as Ilham's catalogue, with plain Arabic instructions and English product terms. Inspo’s setup page pairs client-specific installation with a small example and a link to actual references. Awwwards MCP documents its detailed tools separately from worked inspiration examples, and Firecrawl places client setup near the start of its guide. ملهم follows that pattern by pairing copyable prompts with real Ilham entries from the selected category. The public MCP server was checked for the available categories and sample entries. [Ilham catalogue](https://ilham.io/) · [Inspo MCP setup](https://inspomcp.dev/mcp) · [Awwwards README](https://github.com/INSANE0777/Awwwards-mcp/blob/e31f43f/README.md) · [Firecrawl README](https://github.com/firecrawl/firecrawl-mcp-server/blob/85e50c3/README.md)
