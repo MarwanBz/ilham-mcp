@@ -67,13 +67,19 @@ export function createSource(fetcher: typeof fetch = (input, init) => fetch(inpu
   let crawlDelay = interval;
 
   async function download(url: string) {
-    if (Date.now() < blockedUntil) throw new SourceError("Ilham has limited upstream requests. Try again later.");
+    if (Date.now() < blockedUntil) throw new SourceError(
+      "Ilham has limited upstream requests. Try again later.",
+      "UPSTREAM_BACKOFF", Math.max(1, Math.ceil((blockedUntil - Date.now()) / 1000)),
+    );
     const start = Math.max(nextFetch, Date.now());
-    if (start - Date.now() > 3500) throw new SourceError("The Ilham request queue is busy. Try again shortly.");
+    if (start - Date.now() > 3500) throw new SourceError("The Ilham request queue is busy. Try again shortly.", "QUEUE_BUSY", Math.ceil((start - Date.now()) / 1000));
     nextFetch = start + crawlDelay;
     const wait = start - Date.now();
     if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
-    if (Date.now() < blockedUntil) throw new SourceError("Ilham has limited upstream requests. Try again later.");
+    if (Date.now() < blockedUntil) throw new SourceError(
+      "Ilham has limited upstream requests. Try again later.",
+      "UPSTREAM_BACKOFF", Math.max(1, Math.ceil((blockedUntil - Date.now()) / 1000)),
+    );
 
     let response: Response;
     try {
@@ -81,13 +87,19 @@ export function createSource(fetcher: typeof fetch = (input, init) => fetch(inpu
         redirect: "manual", headers: { "User-Agent": agent }, signal: AbortSignal.timeout(8000),
       });
     } catch {
-      throw new SourceError("Ilham could not be reached. Try again later.");
+      throw new SourceError("Ilham could not be reached. Try again later.", "UPSTREAM_UNREACHABLE", 15);
     }
     if (response.status === 429 || response.status === 503) {
       const retry = response.headers.get("retry-after");
       const seconds = retry !== null && /^\d+$/.test(retry) ? Number(retry) : NaN;
       const requested = Number.isNaN(seconds) ? Date.parse(retry ?? "") - Date.now() : seconds * 1000;
-      blockedUntil = Date.now() + Math.max(60_000, requested || 0);
+      const delay = Math.max(60_000, Number.isFinite(requested) ? requested : 0);
+      blockedUntil = Math.max(blockedUntil, Date.now() + delay);
+      await response.body?.cancel();
+      throw new SourceError(
+        `Ilham returned HTTP ${response.status}. Try again later.`,
+        "UPSTREAM_BACKOFF", Math.max(1, Math.ceil((blockedUntil - Date.now()) / 1000)),
+      );
     }
     return response;
   }
@@ -129,7 +141,7 @@ export function createSource(fetcher: typeof fetch = (input, init) => fetch(inpu
   async function checked(response: Response) {
     if (response.ok) return response;
     await response.body?.cancel();
-    if (response.status === 404 || response.status === 410) throw new SourceError("Ilham no longer lists this resource.");
+    if (response.status === 404 || response.status === 410) throw new SourceError("Ilham no longer lists this resource.", "NOT_FOUND");
     throw new SourceError(`Ilham returned HTTP ${response.status}. Try again later if the issue is temporary.`);
   }
 
@@ -149,7 +161,7 @@ export function createSource(fetcher: typeof fetch = (input, init) => fetch(inpu
     const entry = await website(slug);
     const shot = entry.screenshots.find(item => item.index === index);
     const url = screenshotUrl(shot?.url);
-    if (!shot || !url) throw new SourceError("This entry has no supported screenshot at that index.");
+    if (!shot || !url) throw new SourceError("This entry has no supported screenshot at that index.", "SCREENSHOT_NOT_FOUND");
 
     await allowed(url);
     let response = await download(url);

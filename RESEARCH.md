@@ -64,3 +64,7 @@ Inspo resolves a batch of screen slugs, reports missing rows, intersects shared 
 ## Cited brief workflow
 
 Awwwards evaluates criterion coverage across the whole shortlist from recorded candidate evidence, then reports partial or inconclusive status when required criteria lack sufficient support. Its design brief carries evidence availability with source slugs. Ilham adapts this in the skill rather than the Worker. The agent inspects the available images, cites a gallery index for each observation, and records any unverified criterion before proposing an original RTL direction. [Awwwards shortlist decision code](https://github.com/INSANE0777/Awwwards-mcp/blob/e31f43f/src/shortlist/decide.ts#L235) · [Awwwards design brief](https://github.com/INSANE0777/Awwwards-mcp/blob/e31f43f/src/design-brief.ts)
+
+## Tool error recovery
+
+Firecrawl's recovery payload exposes a stable code, a human-readable message, and retry timing when available. Ilham keeps its existing human-readable tool errors and adds those fields to structured content. Comparison results also attach the same details to each failed reference. For upstream HTTP 429 and 503 responses, the reported delay comes from the Worker cooldown, which honors the upstream Retry-After header. [Firecrawl recovery implementation](https://github.com/firecrawl/firecrawl-mcp-server/blob/85e50c3/src/recovery.ts#L170)
