@@ -68,3 +68,7 @@ Awwwards evaluates criterion coverage across the whole shortlist from recorded c
 ## Tool error recovery
 
 Firecrawl's recovery payload exposes a stable code, a human-readable message, and retry timing when available. Ilham keeps its existing human-readable tool errors and adds those fields to structured content. Comparison results also attach the same details to each failed reference. For upstream HTTP 429 and 503 responses, the reported delay comes from the Worker cooldown, which honors the upstream Retry-After header. [Firecrawl recovery implementation](https://github.com/firecrawl/firecrawl-mcp-server/blob/85e50c3/src/recovery.ts#L170)
+
+## ملهم gallery design
+
+The gallery uses Ilham MCP as its source. Tend informed the concise Arabic wording and the choice of IBM Plex Sans Arabic. Nashra informed the typographic hierarchy and room around actual product imagery. Preznta informed the use of dark and light contrast to frame real screenshots. The combination is an original Arabic-first browsing and comparison interface. [Tend](https://ilham.io/websites/trytend/) · [Nashra](https://ilham.io/websites/nashra/) · [Preznta](https://ilham.io/websites/preznta/)
