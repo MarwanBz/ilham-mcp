@@ -129,3 +129,9 @@ In the Codex workspace, direct public HTTP and the Node live MCP test worked wit
 ## License and attribution
 
 The original project code and documentation are [MIT licensed](LICENSE). Ilham's catalogue, screenshots, fonts, trademarks, and featured websites remain subject to their respective owners' rights. Use the references for research and create original work. Review applicable site terms and permissions before operating a public instance.
+
+## ملهم browser gallery
+
+Run `pnpm web:dev` to start the Arabic-first React and Vite gallery on port 3000. Vite forwards same-origin MCP requests to the deployed Ilham MCP endpoint for local development. Browse by category or search, select two or three sites, then open the comparison. The selection is shareable by URL. Notes and the project goal stay on the current page and are included in the copied brief.
+
+The production Worker serves the Vite build at `/` and handles MCP requests at `/mcp` on the same origin. `pnpm build` checks the web build and Worker bundle, and `pnpm deploy` builds both before deployment. The frontend uses [shadcn/ui](web/public/licenses/shadcn.txt) primitives with RTL direction and self-hosted IBM Plex Sans Arabic.
