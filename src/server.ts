@@ -10,6 +10,17 @@ const category = z.string().trim().min(1).max(80).optional().describe("Ilham cat
 const limit = z.number().int().min(1).max(20).default(8).describe("Maximum number of references");
 const annotations = { readOnlyHint: true, openWorldHint: true };
 
+type ImageBlock = Extract<CallToolResult["content"][number], { type: "image" }>;
+
+function imageBlock(bytes: Uint8Array, mimeType: string): ImageBlock {
+  let data = "";
+  // Each full chunk ends on a three-byte boundary, so only the last can pad.
+  for (let offset = 0; offset < bytes.length; offset += 24_576) {
+    data += btoa(String.fromCharCode(...bytes.subarray(offset, offset + 24_576)));
+  }
+  return { type: "image", mimeType, data };
+}
+
 function json(data: Record<string, unknown>): CallToolResult {
   return { structuredContent: data, content: [{ type: "text", text: JSON.stringify(data) }] };
 }
@@ -69,6 +80,54 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
     inputSchema: { slug }, annotations,
   }, ({ slug }) => result(async () => json({ website: await source.website(slug) })));
 
+  server.registerTool("compare_references", {
+    description: "Compare two or three Ilham references, with shared fonts and optional native screenshots in input order.",
+    inputSchema: {
+      slugs: z.array(slug).min(2).max(3).refine(items => new Set(items).size === items.length, "Use distinct slugs"),
+      includeImages: z.boolean().default(false).describe("Include the first available gallery screenshot per reference within a 2 MiB raw image budget"),
+    },
+    annotations,
+  }, ({ slugs, includeImages }) => result(async () => {
+    const sites: Array<Awaited<ReturnType<typeof source.website>>> = [];
+    const issues: Array<{ slug: string; stage: "detail" | "image"; message: string }> = [];
+    for (const reference of slugs) {
+      try {
+        sites.push(await source.website(reference));
+      } catch (error) {
+        if (!(error instanceof SourceError)) throw error;
+        issues.push({ slug: reference, stage: "detail", message: error.message });
+      }
+    }
+
+    const images: ImageBlock[] = [];
+    const previews: Array<{ slug: string; index: number; imagePosition: number; url: string }> = [];
+    let remaining = 2 * 1024 * 1024;
+    if (includeImages) {
+      for (const site of sites) {
+        const shot = site.screenshots[0];
+        try {
+          if (!screenshotsEnabled) throw new SourceError("Inline screenshots are disabled.");
+          if (!shot) throw new SourceError("No supported gallery screenshot is available.");
+          if (remaining === 0) throw new SourceError("Comparison image budget reached.");
+          const { bytes, mimeType } = await source.screenshot(site.slug, shot.index);
+          if (bytes.length > remaining) throw new SourceError("Comparison image budget reached.");
+          remaining -= bytes.length;
+          previews.push({ slug: site.slug, index: shot.index, imagePosition: images.length, url: shot.url });
+          images.push(imageBlock(bytes, mimeType));
+        } catch (error) {
+          if (!(error instanceof SourceError)) throw error;
+          issues.push({ slug: site.slug, stage: "image", message: error.message });
+        }
+      }
+    }
+
+    const sharedFonts = sites.length >= 2
+      ? sites[0].fonts.filter(font => sites.every(site => site.fonts.includes(font)))
+      : [];
+    const response = json({ sites, sharedFonts, previews, issues });
+    return { ...response, content: [...response.content, ...images], isError: sites.length < 2 };
+  }));
+
   server.registerTool("view_screenshot", {
     description: "Return a published gallery screenshot as native MCP image content for visual analysis.",
     inputSchema: { slug, index: z.number().int().min(0).max(100).default(0).describe("Zero-based gallery index from get_website") },
@@ -76,15 +135,10 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
   }, ({ slug, index }) => result(async () => {
     if (!screenshotsEnabled) throw new SourceError("This deployment has disabled inline screenshot delivery.");
     const { shot, bytes, mimeType, width, height } = await source.screenshot(slug, index);
-    let data = "";
-    // Each full chunk ends on a three-byte boundary, so only the last can pad.
-    for (let offset = 0; offset < bytes.length; offset += 24_576) {
-      data += btoa(String.fromCharCode(...bytes.subarray(offset, offset + 24_576)));
-    }
     return {
       content: [
         { type: "text", text: `${shot.alt ?? "Ilham gallery screenshot"} (${width} × ${height})\n${shot.url}` },
-        { type: "image", mimeType, data },
+        imageBlock(bytes, mimeType),
       ],
     };
   }));

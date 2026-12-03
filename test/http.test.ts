@@ -3,7 +3,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { expect, it, vi } from "vitest";
 import { origin } from "../src/parse";
 import worker from "../src/worker";
-import { home } from "./fixtures";
+import { detail, home } from "./fixtures";
 
 const url = new URL("https://local.example/mcp");
 const env = {
@@ -16,18 +16,33 @@ it("speaks Streamable HTTP and returns structured tool output", async () => {
   const upstream = vi.spyOn(globalThis, "fetch").mockImplementation(async input => {
     if (String(input) === `${origin}/robots.txt`) return new Response("User-agent: *\nAllow: /");
     if (String(input) === `${origin}/`) return new Response(home);
+    if (String(input) === `${origin}/websites/sample-invoice/` ||
+        String(input) === `${origin}/websites/sample-cafe/`) return new Response(detail);
     return new Response(null, { status: 404 });
   });
   const client = new Client({ name: "integration-test", version: "1" });
   try {
     await client.connect(new StreamableHTTPClientTransport(url, { fetch: dispatch }));
     expect((await client.listTools()).tools.map(tool => tool.name).sort()).toEqual([
-      "get_website", "list_categories", "recommend_inspiration", "search_inspiration", "view_screenshot",
+      "compare_references", "get_website", "list_categories", "recommend_inspiration", "search_inspiration", "view_screenshot",
     ]);
     const result = await client.callTool({ name: "search_inspiration", arguments: { query: "فاتورة" } });
     expect(result.structuredContent).toMatchObject({ results: [{ slug: "sample-invoice" }] });
     expect((await client.callTool({ name: "get_website", arguments: { slug: "../x" } })).isError).toBe(true);
-    expect((await client.callTool({ name: "view_screenshot", arguments: { slug: "sample-invoice" } })).isError).toBe(true);
+    const comparison = await client.callTool({
+      name: "compare_references",
+      arguments: { slugs: ["sample-invoice", "missing", "sample-cafe"], includeImages: true },
+    });
+    expect(comparison.isError).toBe(false);
+    expect(comparison.structuredContent).toMatchObject({
+      sites: [{ slug: "sample-invoice" }, { slug: "sample-cafe" }],
+      sharedFonts: ["Sample Sans"],
+      previews: [],
+      issues: [{ slug: "missing", stage: "detail" }, { stage: "image" }, { stage: "image" }],
+    });
+    expect((await client.callTool({
+      name: "compare_references", arguments: { slugs: ["sample-invoice", "sample-invoice"] },
+    })).isError).toBe(true);
   } finally {
     await client.close();
     upstream.mockRestore();
