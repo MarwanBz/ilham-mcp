@@ -1,10 +1,18 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="ثبّت خادم إلهام للبحث عن مراجع تصميم عربية داخل أداة البرمجة التي تستخدمها." />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#111111" />
+    <script>
+      try {
+        if (localStorage.getItem("mulhem-theme") === "light") {
+          document.documentElement.dataset.theme = "light";
+          document.querySelector('meta[name="theme-color"]').content = "#ffffff";
+        }
+      } catch {}
+    </script>
     <title>ملهم — تثبيت Ilham MCP</title>
   </head>
   <body>
