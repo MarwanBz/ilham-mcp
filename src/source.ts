@@ -1,0 +1,190 @@
+import { imageSize } from "image-size";
+import robotsParser from "robots-parser";
+import { cdn, origin, parseCatalogue, parseWebsite, screenshotUrl, slugPattern, SourceError } from "./parse";
+
+const agent = "ilham-mcp/0.1";
+const metadataTtl = 30 * 60_000;
+const imageLimit = 1024 * 1024;
+
+export async function readBounded(response: Response, limit: number) {
+  if (Number(response.headers.get("content-length")) > limit) {
+    await response.body?.cancel();
+    throw new SourceError("The upstream response exceeds the size limit.");
+  }
+  const reader = response.body?.getReader();
+  if (!reader) throw new SourceError("Ilham returned an empty response.");
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > limit) {
+        await reader.cancel();
+        throw new SourceError("The upstream response exceeds the size limit.");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const result = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    result.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return result;
+}
+
+function memo<T>(ttl: number, capacity: number) {
+  const cache = new Map<string, { value: Promise<T>; expires: number }>();
+  return (key: string, load: () => Promise<T>) => {
+    const old = cache.get(key);
+    if (old && old.expires > Date.now()) return old.value;
+    cache.delete(key);
+    if (cache.size >= capacity) {
+      const oldest = cache.keys().next();
+      if (!oldest.done) cache.delete(oldest.value);
+    }
+    const record = { value: load(), expires: Date.now() + ttl };
+    cache.set(key, record);
+    void record.value.catch(() => {
+      // Briefly share failures to prevent a burst of repeated upstream requests.
+      record.expires = Date.now() + 15_000;
+    });
+    return record.value;
+  };
+}
+
+export function createSource(fetcher: typeof fetch = (input, init) => fetch(input, init), interval = 600) {
+  const cachedRobots = memo<ReturnType<typeof robotsParser> | null>(metadataTtl, 2);
+  const cachedIndex = memo<ReturnType<typeof parseCatalogue>>(metadataTtl, 1);
+  const cachedWebsite = memo<ReturnType<typeof parseWebsite>>(metadataTtl, 128);
+  let nextFetch = 0;
+  let blockedUntil = 0;
+  let crawlDelay = interval;
+
+  async function download(url: string) {
+    if (Date.now() < blockedUntil) throw new SourceError("Ilham has limited upstream requests. Try again later.");
+    const start = Math.max(nextFetch, Date.now());
+    if (start - Date.now() > 3500) throw new SourceError("The Ilham request queue is busy. Try again shortly.");
+    nextFetch = start + crawlDelay;
+    const wait = start - Date.now();
+    if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
+    if (Date.now() < blockedUntil) throw new SourceError("Ilham has limited upstream requests. Try again later.");
+
+    let response: Response;
+    try {
+      response = await fetcher(url, {
+        redirect: "manual", headers: { "User-Agent": agent }, signal: AbortSignal.timeout(8000),
+      });
+    } catch {
+      throw new SourceError("Ilham could not be reached. Try again later.");
+    }
+    if (response.status === 429 || response.status === 503) {
+      const retry = response.headers.get("retry-after");
+      const seconds = retry !== null && /^\d+$/.test(retry) ? Number(retry) : NaN;
+      const requested = Number.isNaN(seconds) ? Date.parse(retry ?? "") - Date.now() : seconds * 1000;
+      blockedUntil = Date.now() + Math.max(60_000, requested || 0);
+    }
+    return response;
+  }
+
+  async function robots(host: string): Promise<ReturnType<typeof robotsParser> | null> {
+    return cachedRobots(host, async () => {
+      const url = `${host}/robots.txt`;
+      const response = await download(url);
+      if (host === cdn && response.status === 308 && response.headers.get("location") === `${origin}/robots.txt`) {
+        await response.body?.cancel();
+        return robots(origin);
+      }
+      if (response.status === 404 || response.status === 410) {
+        await response.body?.cancel();
+        return null;
+      }
+      if (!response.ok) {
+        await response.body?.cancel();
+        throw new SourceError("Ilham's robots policy could not be verified.");
+      }
+      const rules = robotsParser(url, new TextDecoder().decode(await readBounded(response, 64 * 1024)));
+      const delay = rules.getCrawlDelay(agent);
+      if (delay && Number.isFinite(delay)) crawlDelay = Math.max(crawlDelay, delay * 1000);
+      return rules;
+    });
+  }
+
+  async function allowed(url: string) {
+    const host = new URL(url).origin;
+    const rules = await robots(host);
+    // A redirected robots file continues to govern the original origin.
+    const path = new URL(url).pathname;
+    const robotsOrigin = rules?.isAllowed(`${host}${path}`, agent) === undefined ? origin : host;
+    if (rules?.isAllowed(`${robotsOrigin}${path}`, agent) === false) {
+      throw new SourceError("Ilham's robots policy disallows this resource.");
+    }
+  }
+
+  async function checked(response: Response) {
+    if (response.ok) return response;
+    await response.body?.cancel();
+    if (response.status === 404 || response.status === 410) throw new SourceError("Ilham no longer lists this resource.");
+    throw new SourceError(`Ilham returned HTTP ${response.status}. Try again later if the issue is temporary.`);
+  }
+
+  async function html(path: string) {
+    const url = origin + path;
+    await allowed(url);
+    const response = await checked(await download(url));
+    return new TextDecoder().decode(await readBounded(response, 2 * 1024 * 1024));
+  }
+
+  async function website(slug: string) {
+    if (!slugPattern.test(slug)) throw new SourceError("Use a valid Ilham website slug.");
+    return cachedWebsite(slug, async () => parseWebsite(await html(`/websites/${slug}/`), slug));
+  }
+
+  async function screenshot(slug: string, index: number) {
+    const entry = await website(slug);
+    const shot = entry.screenshots.find(item => item.index === index);
+    const url = screenshotUrl(shot?.url);
+    if (!shot || !url) throw new SourceError("This entry has no supported screenshot at that index.");
+
+    await allowed(url);
+    let response = await download(url);
+    if ([301, 302, 303, 307, 308].includes(response.status)) {
+      const location = response.headers.get("location");
+      await response.body?.cancel();
+      const target = url.replace(cdn, origin);
+      if (url === target || location !== target) throw new SourceError("Ilham redirected to an unsupported screenshot URL.");
+      await allowed(target);
+      response = await download(target);
+    }
+    await checked(response);
+    const mimeType = response.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
+    const expected = mimeType === "image/jpeg" ? "jpg" : mimeType === "image/png" ? "png" :
+      mimeType === "image/webp" ? "webp" : null;
+    if (!expected || !mimeType) {
+      await response.body?.cancel();
+      throw new SourceError("Ilham returned an unsupported screenshot format.");
+    }
+    const bytes = await readBounded(response, imageLimit);
+    let size;
+    try {
+      size = imageSize(bytes);
+    } catch {
+      throw new SourceError("Ilham returned an unreadable screenshot.");
+    }
+    if (size.type !== expected || !size.width || !size.height || size.width > 6000 ||
+        size.height > 6000 || size.width * size.height > 12_000_000) {
+      throw new SourceError("The screenshot format or dimensions exceed the supported limits.");
+    }
+    return { shot, bytes, mimeType, width: size.width, height: size.height };
+  }
+
+  return {
+    catalogue: () => cachedIndex("home", async () => parseCatalogue(await html("/"))),
+    website, screenshot,
+  };
+}
