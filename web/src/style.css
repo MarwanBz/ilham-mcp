@@ -5,13 +5,13 @@
   --color-foreground: var(--ink);
   --color-primary: var(--accent);
   --color-primary-foreground: white;
-  --color-accent: #ede9e1;
+  --color-accent: #eeeeee;
   --color-accent-foreground: var(--ink);
   --color-border: var(--line);
   --color-input: var(--line);
   --color-ring: var(--accent);
 }
-:root { --paper: #f9f7f1; --ink: #25251e; --muted: #655f53; --line: #e1dbce; --accent: #9a402d; color: var(--ink); background: var(--paper); font-family: "IBM Plex Sans Arabic", sans-serif; }
+:root { --paper: #ffffff; --ink: #111111; --muted: #555555; --line: #e4e4e4; --accent: var(--ink); color: var(--ink); background: var(--paper); font-family: "IBM Plex Sans Arabic", sans-serif; }
 html { scroll-behavior: smooth; }
 body { margin: 0; min-width: 320px; }
 button { cursor: pointer; }
@@ -23,7 +23,7 @@ a:focus-visible, button:focus-visible, pre:focus-visible { outline: 2px solid va
 .site-header { border-bottom: 1px solid var(--line); }
 .header-inner { min-height: 75px; display: flex; justify-content: space-between; align-items: center; gap: 20px; }
 .wordmark { font-size: 37px; font-weight: 700; letter-spacing: -.06em; line-height: 1; width: max-content; }
-.wordmark span { color: var(--accent); margin-inline-start: 2px; }
+.wordmark span { margin-inline-start: 2px; }
 .header-inner nav { display: flex; gap: 28px; font-weight: 500; font-size: 15px; }
 nav a, figcaption a, .site-footer p a { display: inline-flex; gap: 4px; align-items: center; }
 nav a:hover, figcaption a:hover, .site-footer p a:hover { text-decoration: underline; text-underline-offset: 4px; }
@@ -33,7 +33,7 @@ nav a:hover, figcaption a:hover, .site-footer p a:hover { text-decoration: under
 .hero h1 { font-size: clamp(41px, 5.9vw, 76px); line-height: 1.15; font-weight: 700; letter-spacing: -.045em; margin-block: 0 16px; }
 .intro { max-width: 510px; color: var(--muted); font-size: 19px; line-height: 1.7; margin-bottom: 21px; }
 .install-link { padding-inline: 17px; height: 42px; border-radius: 6px; }
-.reference { margin: 0; padding: 8px; background: #f0ece2; border: 1px solid var(--line); border-radius: 9px; }
+.reference { margin: 0; padding: 8px; background: #f5f5f5; border: 1px solid var(--line); border-radius: 9px; }
 .reference-image { display: block; overflow: hidden; aspect-ratio: 1.44; background: #fff; border-radius: 4px; }
 .reference-image img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
 .reference figcaption { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 5px 2px; color: var(--muted); font-size: 13px; }
@@ -42,7 +42,7 @@ nav a:hover, figcaption a:hover, .site-footer p a:hover { text-decoration: under
 .doc-section { display: grid; gap: 16px; padding-block: 32px 37px; border-bottom: 1px solid var(--line); scroll-margin-top: 12px; }
 .section-heading h2 { font-size: 36px; font-weight: 700; letter-spacing: -.03em; line-height: 1.1; }
 .section-heading p { margin-top: 6px; color: var(--muted); font-size: 16px; }
-.install-panel { background: #fffdf8; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+.install-panel { background: #ffffff; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
 .client-tabs { display: flex; gap: 2px; padding-inline: 14px; overflow-x: auto; border-bottom: 1px solid var(--line); }
 .client-tabs button { flex: none; min-height: 46px; padding-inline: 13px; border-bottom: 2px solid transparent; color: var(--muted); font-size: 14px; font-weight: 600; }
 .client-tabs button[data-state="active"] { border-bottom-color: var(--accent); color: var(--accent); }
@@ -50,7 +50,7 @@ nav a:hover, figcaption a:hover, .site-footer p a:hover { text-decoration: under
 .install-content { padding: 14px; display: grid; gap: 12px; }
 .install-content[hidden] { display: none; }
 .install-content > p { font-size: 15px; color: var(--muted); }
-.code-block { border: 1px solid var(--line); overflow: hidden; border-radius: 6px; background: #f4f1e9; }
+.code-block { border: 1px solid var(--line); overflow: hidden; border-radius: 6px; background: #f5f5f5; }
 .code-toolbar { min-height: 41px; padding: 4px 9px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; color: var(--muted); }
 .code-block pre { text-align: left; overflow-x: auto; padding: 15px; color: var(--ink); font-size: 13px; line-height: 1.65; }
 .endpoint, .prompt { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
@@ -59,7 +59,7 @@ nav a:hover, figcaption a:hover, .site-footer p a:hover { text-decoration: under
 .endpoint span { font-size: 14px; color: var(--muted); }
 .endpoint code { font-size: 12px; overflow-wrap: anywhere; }
 .copy-error { display: block; font-size: 13px; color: var(--accent); }
-.prompt { align-items: start; background: #fffdf8; padding: 16px; border: 1px solid var(--line); border-radius: 7px; }
+.prompt { align-items: start; background: #ffffff; padding: 16px; border: 1px solid var(--line); border-radius: 7px; }
 .prompt p { max-width: 760px; line-height: 1.75; }
 .tool-list { display: grid; }
 .tool-list > div { display: grid; grid-template-columns: minmax(170px, 1fr) 3fr; gap: 14px; border-top: 1px solid var(--line); padding: 12px 0; }
