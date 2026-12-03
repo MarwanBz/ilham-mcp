@@ -132,6 +132,6 @@ The original project code and documentation are [MIT licensed](LICENSE). Ilham's
 
 ## ملهم installation website
 
-Run `pnpm web:dev` to open the Arabic installation guide locally on port 3000. The guide includes copyable setup for Codex, Claude Code, Cursor, and OpenCode, plus an example prompt and an overview of the live tools.
+Run `pnpm web:dev` to open the Arabic installation guide locally on port 3000. The guide includes copyable setup for Codex, Claude Code, Cursor, and OpenCode, plus copyable prompts and reference links by Ilham category.
 
 The Cloudflare Worker can serve the Vite build at `/` and handles MCP requests at `/mcp`. For Vercel, the checked-in configuration builds the guide with `pnpm web:build` and serves `dist/web`. Agents connect directly to the Cloudflare MCP endpoint listed in the guide.
