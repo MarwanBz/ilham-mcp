@@ -8,6 +8,7 @@ import "@fontsource/ibm-plex-sans-arabic/500.css";
 import "@fontsource/ibm-plex-sans-arabic/600.css";
 import "@fontsource/ibm-plex-sans-arabic/700.css";
 import { Button } from "./components/ui/button";
+import { ThemeToggle } from "./components/theme-toggle";
 import "./style.css";
 
 const endpoint = "https://ilham-mcp.kaka-mer1998.workers.dev/mcp";
@@ -41,7 +42,7 @@ function App() {
     <a className="skip" href="#install">انتقل إلى التثبيت</a>
     <header className="site-header"><div className="shell header-inner">
       <a className="wordmark" href="/" aria-label="ملهم، الرئيسية">ملهم<span>.</span></a>
-      <nav aria-label="التنقل الرئيسي"><a href="#install">التثبيت</a><a href="#example">مثال</a><a href="https://ilham.io/" target="_blank" rel="noreferrer">إلهام <ArrowUpLeft size={14} /></a></nav>
+      <nav aria-label="التنقل الرئيسي"><a href="#install">التثبيت</a><a href="#example">مثال</a><a href="https://ilham.io/" target="_blank" rel="noreferrer">إلهام <ArrowUpLeft size={14} /></a><ThemeToggle /></nav>
     </div></header>
     <main className="shell">
       <section className="hero" aria-labelledby="hero-title">

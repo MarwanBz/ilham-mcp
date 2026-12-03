@@ -1,0 +1,25 @@
+import { useState } from "react";
+import { Moon, Sun } from "lucide-react";
+import { Button } from "./ui/button";
+
+export function ThemeToggle() {
+  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme === "light" ? "light" : "dark");
+  const label = theme === "dark" ? "فعّل المظهر الفاتح" : "فعّل المظهر الداكن";
+
+  function toggleTheme() {
+    const next = theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next === "dark" ? "#111111" : "#ffffff");
+    setTheme(next);
+    try {
+      localStorage.setItem("mulhem-theme", next);
+    } catch {
+      // The current page can still switch themes when storage is unavailable.
+    }
+  }
+
+  return <Button type="button" size="icon" variant="outline" className="theme-toggle" aria-label={label} title={label} onClick={toggleTheme}>
+    <Sun className="sun-icon" aria-hidden="true" />
+    <Moon className="moon-icon" aria-hidden="true" />
+  </Button>;
+}
