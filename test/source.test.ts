@@ -75,6 +75,7 @@ describe("bounded upstream access", () => {
     const limited = fakeFetch({ [`${origin}/`]: () => new Response(null, { status: 429, headers: { "Retry-After": "120" } }) });
     const source = createSource(limited, 0);
     await expect(source.catalogue()).rejects.toThrow(/429/);
+    await expect(source.catalogue()).rejects.toMatchObject({ code: "UPSTREAM_BACKOFF", retryAfterSeconds: 120 });
     await expect(source.website("sample-invoice")).rejects.toThrow(/limited upstream/);
     expect(limited).toHaveBeenCalledTimes(2);
   });

@@ -25,17 +25,23 @@ function json(data: Record<string, unknown>): CallToolResult {
   return { structuredContent: data, content: [{ type: "text", text: JSON.stringify(data) }] };
 }
 
+function errorDetails(error: unknown) {
+  if (!(error instanceof SourceError)) {
+    return { code: "SOURCE_ERROR", message: "The upstream response could not be processed. Try again later." };
+  }
+  return {
+    code: error.code,
+    message: error.message,
+    ...(error.retryAfterSeconds === undefined ? {} : { retryAfterSeconds: error.retryAfterSeconds }),
+  };
+}
+
 async function result(work: () => Promise<CallToolResult>): Promise<CallToolResult> {
   try {
     return await work();
   } catch (error) {
-    return {
-      isError: true,
-      content: [{
-        type: "text",
-        text: error instanceof SourceError ? error.message : "The upstream response could not be processed. Try again later.",
-      }],
-    };
+    const details = errorDetails(error);
+    return { ...json({ error: details }), isError: true, content: [{ type: "text", text: details.message }] };
   }
 }
 
@@ -48,7 +54,7 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
     const catalogue = await source.catalogue();
     const selected = facet && catalogue.categories.find(item =>
       item.slug.toLowerCase() === facet.toLowerCase() || normalize(item.name) === normalize(facet));
-    if (facet && !selected) throw new SourceError("Unknown category. Call list_categories for current category slugs.");
+    if (facet && !selected) throw new SourceError("Unknown category. Call list_categories for current category slugs.", "UNKNOWN_CATEGORY");
     return rank(catalogue.entries, query, selected || undefined, count);
   }
 
@@ -89,13 +95,13 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
     annotations,
   }, ({ slugs, includeImages }) => result(async () => {
     const sites: Array<Awaited<ReturnType<typeof source.website>>> = [];
-    const issues: Array<{ slug: string; stage: "detail" | "image"; message: string }> = [];
+    const issues: Array<{ slug: string; stage: "detail" | "image" } & ReturnType<typeof errorDetails>> = [];
     for (const reference of slugs) {
       try {
         sites.push(await source.website(reference));
       } catch (error) {
         if (!(error instanceof SourceError)) throw error;
-        issues.push({ slug: reference, stage: "detail", message: error.message });
+        issues.push({ slug: reference, stage: "detail", ...errorDetails(error) });
       }
     }
 
@@ -107,7 +113,7 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
         const shot = site.screenshots[0];
         try {
           if (!screenshotsEnabled) throw new SourceError("Inline screenshots are disabled.");
-          if (!shot) throw new SourceError("No supported gallery screenshot is available.");
+          if (!shot) throw new SourceError("No supported gallery screenshot is available.", "SCREENSHOT_NOT_FOUND");
           if (remaining === 0) throw new SourceError("Comparison image budget reached.");
           const { bytes, mimeType } = await source.screenshot(site.slug, shot.index);
           if (bytes.length > remaining) throw new SourceError("Comparison image budget reached.");
@@ -116,7 +122,7 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
           images.push(imageBlock(bytes, mimeType));
         } catch (error) {
           if (!(error instanceof SourceError)) throw error;
-          issues.push({ slug: site.slug, stage: "image", message: error.message });
+          issues.push({ slug: site.slug, stage: "image", ...errorDetails(error) });
         }
       }
     }

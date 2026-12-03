@@ -19,7 +19,15 @@ export interface Entry {
   thumbnailUrl: string | null;
 }
 
-export class SourceError extends Error {}
+export class SourceError extends Error {
+  constructor(
+    message: string,
+    readonly code = "SOURCE_ERROR",
+    readonly retryAfterSeconds?: number,
+  ) {
+    super(message);
+  }
+}
 
 export function publicUrl(value: string | undefined): URL | null {
   if (!value) return null;

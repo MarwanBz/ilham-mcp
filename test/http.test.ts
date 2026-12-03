@@ -28,6 +28,8 @@ it("speaks Streamable HTTP and returns structured tool output", async () => {
     ]);
     const result = await client.callTool({ name: "search_inspiration", arguments: { query: "فاتورة" } });
     expect(result.structuredContent).toMatchObject({ results: [{ slug: "sample-invoice" }] });
+    const missingImage = await client.callTool({ name: "view_screenshot", arguments: { slug: "sample-invoice", index: 99 } });
+    expect(missingImage).toMatchObject({ isError: true, structuredContent: { error: { code: "SCREENSHOT_NOT_FOUND" } } });
     expect((await client.callTool({ name: "get_website", arguments: { slug: "../x" } })).isError).toBe(true);
     const comparison = await client.callTool({
       name: "compare_references",
