@@ -88,3 +88,16 @@ describe("bounded upstream access", () => {
     await expect(source.screenshot("sample-invoice", 1)).rejects.toThrow(/no supported screenshot/);
   });
 });
+
+it("ranks verified bilingual topics above shared category aliases", () => {
+  const { entries } = parseCatalogue(home);
+  const generic = entries[0]!;
+  const fatora = { ...generic, slug: "fatora", name: "فاتورة" };
+  for (const query of ["Arabic invoicing dashboard", "محاسبة وفواتير", "فواتير dashboard"]) {
+    const results = rank([generic, fatora], query, undefined, 2);
+    expect(results[0]).toMatchObject({ slug: "fatora", matchScope: "site" });
+  }
+  expect(rank([generic], "invoicing dashboard", undefined, 1)[0]).toMatchObject({
+    matchedTerms: ["dashboard"], matchScope: "category",
+  });
+});
