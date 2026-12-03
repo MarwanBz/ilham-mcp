@@ -60,3 +60,7 @@ Inspo builds a lexical haystack from each screen's title, description, industry,
 ## Reference comparison implementation
 
 Inspo resolves a batch of screen slugs, reports missing rows, intersects shared style tags, and associates native thumbnails with the comparison. Ilham resolves up to three distinct public entries, intersects their published font labels, and keeps the preview-to-site mapping explicit. Preview failures preserve useful metadata. The image budget is 2 MiB before base64 encoding, alongside the existing per-image limit. Ilham's source lacks observed spacing scales and layout tags, so those observations belong in the agent's analysis of the gallery. [Inspo comparison handler](https://github.com/Nutlope/inspo/blob/022f809/apps/mcp/src/tools.ts#L758)
+
+## Cited brief workflow
+
+Awwwards evaluates criterion coverage across the whole shortlist from recorded candidate evidence, then reports partial or inconclusive status when required criteria lack sufficient support. Its design brief carries evidence availability with source slugs. Ilham adapts this in the skill rather than the Worker. The agent inspects the available images, cites a gallery index for each observation, and records any unverified criterion before proposing an original RTL direction. [Awwwards shortlist decision code](https://github.com/INSANE0777/Awwwards-mcp/blob/e31f43f/src/shortlist/decide.ts#L235) · [Awwwards design brief](https://github.com/INSANE0777/Awwwards-mcp/blob/e31f43f/src/design-brief.ts)
