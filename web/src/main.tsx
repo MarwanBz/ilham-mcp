@@ -13,10 +13,10 @@ import "./style.css";
 
 const endpoint = "https://ilham-mcp.kaka-mer1998.workers.dev/mcp";
 const clients = [
-  { id: "codex", name: "Codex", guide: "انسخ الأمر وشغّله في التيرمنال. بعدها افتح جلسة جديدة في Codex.", code: `codex mcp add ilham --url ${endpoint}` },
-  { id: "claude", name: "Claude Code", guide: "انسخ الأمر وشغّله في التيرمنال داخل مجلد مشروعك. للتأكد إنه اشتغل، اكتب ‎/mcp‎ في Claude Code.", code: `claude mcp add --transport http ilham ${endpoint}` },
-  { id: "cursor", name: "Cursor", guide: "أضف إعداد ilham إلى ملف ‎.cursor/mcp.json‎ في مشروعك. إذا عندك إعدادات MCP ثانية، أضفه معها.", code: JSON.stringify({ mcpServers: { ilham: { url: endpoint } } }, null, 2) },
-  { id: "opencode", name: "OpenCode", guide: "أضف إعداد ilham إلى ملف ‎opencode.json‎ في مشروعك، وبعدها افتح OpenCode من جديد.", code: JSON.stringify({ mcp: { ilham: { type: "remote", url: endpoint, enabled: true, oauth: false } } }, null, 2) },
+  { id: "codex", name: "Codex", guide: "انسخ الأمر في الطرفية، وبعدها افتح جلسة جديدة في Codex.", code: `codex mcp add ilham --url ${endpoint}` },
+  { id: "claude", name: "Claude Code", guide: "شغّل الأمر من مجلد المشروع في الطرفية. بعدها اكتب ‎/mcp‎ في Claude Code وتأكد إن الخادم متصل.", code: `claude mcp add --transport http ilham ${endpoint}` },
+  { id: "cursor", name: "Cursor", guide: "أضف هذا الإعداد إلى ‎.cursor/mcp.json‎ داخل مشروعك. إذا كان الملف فيه إعدادات ثانية، أضف Ilham معها.", code: JSON.stringify({ mcpServers: { ilham: { url: endpoint } } }, null, 2) },
+  { id: "opencode", name: "OpenCode", guide: "أضف الإعداد إلى ‎opencode.json‎ داخل مشروعك، ثم أعد تشغيل OpenCode.", code: JSON.stringify({ mcp: { ilham: { type: "remote", url: endpoint, enabled: true, oauth: false } } }, null, 2) },
 ];
 
 const categories = [
@@ -46,7 +46,7 @@ function CopyButton({ value, label = "نسخ", className }: { value: string; lab
 
 function App() {
   const [category, setCategory] = useState(categories[0]);
-  const prompt = `استخدم Ilham MCP server وجيب لي ثلاثة مواقع عربية في قسم ${category.topic}. افتح لقطة لكل موقع، وقل لي وش تلاحظ في الخطوط وترتيب المحتوى واتجاه القراءة. بعدها اقترح تصميم RTL أصلي ل${category.project}، وحط روابط المراجع اللي استفدت منها.`;
+  const prompt = `استخدم Ilham MCP server وابحث لي عن ثلاثة مواقع عربية في قسم ${category.topic}. افتح لقطة لكل موقع، وقل لي باختصار وش يميّز تصميمه من ناحية الخطوط وترتيب المحتوى واتجاه RTL. بعدها اقترح تصميمًا أصليًا ل${category.project}، مستفيدًا من أفكار عامة، وأرفق روابط المواقع اللي رجعت لها.`;
 
   return <>
     <a className="skip" href="#install">انتقل إلى التثبيت</a>
@@ -58,8 +58,8 @@ function App() {
       <section className="hero" aria-labelledby="hero-title">
         <div className="hero-copy">
           <p className="product-label" lang="en" dir="ltr">Ilham MCP</p>
-          <h1 id="hero-title">تغذية بصرية<br /> داخل <bdi lang="en">Coding Agent</bdi></h1>
-          <p className="intro">اربط <bdi lang="en">Ilham MCP</bdi> بالـ <bdi lang="en">AI Agent</bdi> اللي تستخدمه، وخله يشوف تصاميم مواقع عربية من إلهام قبل ما يصمّم موقعك باتجاه <bdi lang="en">RTL</bdi>.</p>
+          <h1 id="hero-title">تغذية بصرية<br />لـ <bdi lang="en">Coding Agent</bdi></h1>
+          <p className="intro">اربط <bdi lang="en">Ilham MCP</bdi> بأداة البرمجة، وخلّ وكيلك يشوف مواقع عربية حقيقية قبل ما يبدأ تصميم واجهتك.</p>
           <Button asChild className="install-link"><a href="#install">ثبّت <bdi lang="en">MCP server</bdi> <ArrowDown size={17} /></a></Button>
         </div>
         <figure className="reference">
@@ -71,7 +71,7 @@ function App() {
       </section>
 
       <section id="install" className="doc-section" aria-labelledby="install-title">
-        <div className="section-heading"><h2 id="install-title">تثبيت <bdi lang="en">MCP server</bdi></h2><p>اختر الأداة اللي تستخدمها. ما تحتاج حساب أو مفتاح <bdi lang="en">API</bdi>.</p></div>
+        <div className="section-heading"><h2 id="install-title">التثبيت</h2><p>اختر أداة البرمجة اللي تستخدمها. ما تحتاج حساب ولا مفتاح <bdi lang="en">API</bdi>.</p></div>
         <Tabs.Root defaultValue="codex" dir="rtl" className="install-panel">
           <Tabs.List className="client-tabs" aria-label="أدوات البرمجة">
             {clients.map(client => <Tabs.Trigger key={client.id} value={client.id} lang="en">{client.name}</Tabs.Trigger>)}
@@ -84,13 +84,13 @@ function App() {
             </div>
           </Tabs.Content>)}
         </Tabs.Root>
-        <div className="endpoint"><div><span>عنوان <bdi lang="en">MCP server</bdi></span><code dir="ltr">{endpoint}</code></div><CopyButton value={endpoint} label="نسخ الرابط" /></div>
+        <div className="endpoint"><div><span>رابط <bdi lang="en">MCP server</bdi></span><code dir="ltr">{endpoint}</code></div><CopyButton value={endpoint} label="نسخ الرابط" /></div>
       </section>
 
       <section id="example" className="doc-section" aria-labelledby="example-title">
         <div className="section-heading">
           <h2 id="example-title">جرّبه في <bdi lang="en">Coding Agent</bdi></h2>
-          <p>اختر قسم من إلهام، وانسخ الطلب للـ <bdi lang="en">Agent</bdi> بعد التثبيت.</p>
+          <p>بعد التثبيت، اختر المجال وانسخ الطلب إلى <bdi lang="en">Coding Agent</bdi>.</p>
         </div>
         <div className="category-options" role="group" aria-label="أقسام إلهام">
           {categories.map(item => <Button key={item.slug} type="button" variant={category.slug === item.slug ? "default" : "outline"} size="sm" aria-pressed={category.slug === item.slug} onClick={() => setCategory(item)}>{item.label}</Button>)}
@@ -100,8 +100,8 @@ function App() {
 
       <section className="doc-section" aria-labelledby="references-title">
         <div className="section-heading">
-          <h2 id="references-title">مراجع من إلهام</h2>
-          <p>أمثلة من قسم {category.topic} تقدر تشوفها بنفسك.</p>
+          <h2 id="references-title">مواقع من إلهام</h2>
+          <p>هذي أمثلة من قسم {category.topic}. افتح أي موقع وشوف تصميمه بنفسك.</p>
         </div>
         <ul className="reference-links">
           {category.references.map(([slug, name]) => <li key={slug}><a href={`https://ilham.io/websites/${slug}/`} target="_blank" rel="noreferrer"><bdi>{name}</bdi><ArrowUpLeft size={16} aria-hidden="true" /></a></li>)}
