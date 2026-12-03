@@ -130,12 +130,8 @@ In the Codex workspace, direct public HTTP and the Node live MCP test worked wit
 
 The original project code and documentation are [MIT licensed](LICENSE). Ilham's catalogue, screenshots, fonts, trademarks, and featured websites remain subject to their respective owners' rights. Use the references for research and create original work. Review applicable site terms and permissions before operating a public instance.
 
-## ملهم browser gallery
+## ملهم installation website
 
-Run `pnpm web:dev` to start the Arabic-first React and Vite gallery on port 3000. Vite forwards same-origin MCP requests to the deployed Ilham MCP endpoint for local development. Browse by category or search, select two or three sites, then open the comparison. The selection is shareable by URL. Notes and the project goal stay on the current page and are included in the copied brief.
+Run `pnpm web:dev` to open the Arabic installation guide locally on port 3000. The guide includes copyable setup for Codex, Claude Code, Cursor, and OpenCode, plus an example prompt and an overview of the live tools.
 
-The production Worker serves the Vite build at `/` and handles MCP requests at `/mcp` on the same origin. `pnpm build` checks the web build and Worker bundle, and `pnpm deploy` builds both before deployment. The frontend uses [shadcn/ui](web/public/licenses/shadcn.txt) primitives with RTL direction and self-hosted IBM Plex Sans Arabic.
-
-### Vercel gallery deployment
-
-Import the repository root as a Vercel project. The checked-in Vercel configuration builds the gallery with `pnpm web:build` and serves `dist/web`. A same-origin function forwards the gallery's catalogue requests to the existing Cloudflare MCP server. Connect agents directly to the Cloudflare `/mcp` endpoint.
+The Cloudflare Worker can serve the Vite build at `/` and handles MCP requests at `/mcp`. For Vercel, the checked-in configuration builds the guide with `pnpm web:build` and serves `dist/web`. Agents connect directly to the Cloudflare MCP endpoint listed in the guide.

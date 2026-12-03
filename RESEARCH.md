@@ -72,3 +72,7 @@ Firecrawl's recovery payload exposes a stable code, a human-readable message, an
 ## ملهم gallery design
 
 The gallery uses Ilham MCP as its source. Tend informed the concise Arabic wording and the choice of IBM Plex Sans Arabic. Nashra informed the typographic hierarchy and room around actual product imagery. Preznta informed the use of dark and light contrast to frame real screenshots. The combination is an original Arabic-first browsing and comparison interface. [Tend](https://ilham.io/websites/trytend/) · [Nashra](https://ilham.io/websites/nashra/) · [Preznta](https://ilham.io/websites/preznta/)
+
+## Installation-first website
+
+Inspo's home page puts a copyable install command beside its explanation of the product. ملهم follows that setup-first structure with Arabic instructions and tabs for the four supported clients. The title and sample prompt describe capabilities verified through the public Ilham MCP server. Its screenshot of Nashra and published Thmanyah Sans label show the kind of reference an agent receives. [Inspo](https://inspomcp.dev/) · [Nashra on Ilham](https://ilham.io/websites/nashra/)
