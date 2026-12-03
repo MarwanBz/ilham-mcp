@@ -21,6 +21,17 @@ const aliases: Record<string, string> = {
   education: "education course learning school university تعليم دراسة جامعة",
   healthcare: "health healthcare medical hospital clinic صحة طب مستشفى عيادة",
 };
+// Editorial search terms verified from each reference's published screenshot.
+const topics: ReadonlyMap<string, string> = new Map([
+  ["daftra", "invoice invoices invoicing accounting erp فواتير فاتورة محاسبة"],
+  ["fatora", "invoice invoices invoicing payments فواتير فاتورة دفع"],
+  ["alcashier", "pos point of sale retail restaurant cashier نقاط بيع كاشير مطاعم"],
+  ["nashra", "newsletter publishing creator نشرة نشر صناع المحتوى"],
+  ["trytend", "customer support chatbot helpdesk دعم عملاء محادثة"],
+  ["bynh", "compliance trust security امتثال ثقة أمن"],
+  ["preznta", "presentation presentations slides عروض تقديمية شرائح"],
+]);
+
 const stopWords = new Set("a an and or for to with of in the website site design build arabic rtl موقع تصميم عربي نريد من في على".split(" "));
 
 export function rank(entries: Entry[], query: string, category: Category | undefined, limit: number) {
@@ -32,11 +43,18 @@ export function rank(entries: Entry[], query: string, category: Category | undef
     const slug = normalize(entry.slug);
     const facet = normalize([entry.category?.name, entry.category?.slug, aliases[entry.category?.slug ?? ""]].join(" "));
     const facetWords = new Set(facet.split(" "));
-    const matchedTerms = terms.filter(term =>
-      title.includes(term) || slug.includes(term) || facetWords.has(term));
-    const score = (phrase && (title === phrase || slug === phrase) ? 20 : 0) +
-      matchedTerms.reduce((sum, term) => sum + (title.includes(term) || slug.includes(term) ? 4 : 1), 0);
-    return score || !phrase ? [{ ...entry, matchedTerms, score }] : [];
-  }).sort((a, b) => b.score - a.score).slice(0, limit)
+    const topicWords = new Set(normalize(topics.get(entry.slug) ?? "").split(" "));
+    const siteMatches = terms.filter(term => title.includes(term) || slug.includes(term) || topicWords.has(term) || (term.startsWith("و") && topicWords.has(term.slice(1))));
+    const categoryMatches = terms.filter(term => !siteMatches.includes(term) && facetWords.has(term));
+    const exact = Boolean(phrase && (title === phrase || slug === phrase));
+    const score = (exact ? 20 : 0) + siteMatches.length * 4 + categoryMatches.length;
+    const matchScope = siteMatches.length ? "site" : categoryMatches.length ? "category" : "browse";
+    return score || !phrase ? [{
+      ...entry,
+      matchedTerms: terms.filter(term => siteMatches.includes(term) || categoryMatches.includes(term)),
+      matchScope,
+      score,
+    }] : [];
+  }).sort((a, b) => Number(b.matchScope === "site") - Number(a.matchScope === "site") || b.score - a.score).slice(0, limit)
     .map(({ score: _score, ...entry }) => entry);
 }

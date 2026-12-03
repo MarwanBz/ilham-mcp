@@ -53,7 +53,7 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
   }, ({ query, category, limit }) => result(async () => json({ results: await search(query, category, limit) })));
 
   server.registerTool("recommend_inspiration", {
-    description: "Shortlist Ilham references by matching a project brief against published titles and categories. Matched terms explain relevance.",
+    description: "Shortlist Ilham references by matching a project brief against titles, categories and verified editorial topics. Matched terms explain relevance.",
     inputSchema: { description: z.string().trim().min(1).max(1200).describe("Project brief with concrete industry and audience keywords"), category, limit },
     annotations,
   }, ({ description, category, limit }) => result(async () => {
