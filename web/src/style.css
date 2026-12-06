@@ -53,7 +53,9 @@ nav a:hover, figcaption a:hover, .site-footer p a:hover { text-decoration: under
 .section-heading p { margin-top: 6px; color: var(--muted); font-size: 16px; }
 .install-panel { background: var(--surface); border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
 .client-tabs { display: flex; gap: 2px; padding-inline: 14px; overflow-x: auto; border-bottom: 1px solid var(--line); }
-.client-tabs button { flex: none; min-height: 46px; padding-inline: 13px; border-bottom: 2px solid transparent; color: var(--muted); font-size: 14px; font-weight: 600; }
+.client-tabs button { flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 46px; padding-inline: 13px; border-bottom: 2px solid transparent; color: var(--muted); font-size: 14px; font-weight: 600; }
+.client-tabs button img { width: 17px; height: 17px; object-fit: contain; }
+:root[data-theme="dark"] .client-tabs button img[src$="/opencode.svg"] { filter: invert(); }
 .client-tabs button[data-state="active"] { border-bottom-color: var(--accent); color: var(--accent); }
 .client-tabs button:focus-visible { outline-offset: -4px; }
 .install-content { padding: 14px; display: grid; gap: 12px; }

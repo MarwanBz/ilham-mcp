@@ -109,7 +109,7 @@ function App() {
         <div className="section-heading"><h2 id="install-title">التثبيت</h2><p>اختر أداة البرمجة اللي تستخدمها. ما تحتاج حساب ولا مفتاح <bdi lang="en">API</bdi>.</p></div>
         <Tabs.Root defaultValue="codex" dir="rtl" className="install-panel">
           <Tabs.List className="client-tabs" aria-label="أدوات البرمجة">
-            {clients.map(client => <Tabs.Trigger key={client.id} value={client.id} lang="en">{client.name}</Tabs.Trigger>)}
+            {clients.map(client => <Tabs.Trigger key={client.id} value={client.id} lang="en"><img src={`/agents/${client.id}.svg`} alt="" width={17} height={17} aria-hidden="true" />{client.name}</Tabs.Trigger>)}
           </Tabs.List>
           {clients.map(client => <Tabs.Content key={client.id} value={client.id} className="install-content">
             <p>{client.guide}</p>
