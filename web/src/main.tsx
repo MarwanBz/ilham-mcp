@@ -51,7 +51,7 @@ function App() {
   return <>
     <a className="skip" href="#install">انتقل إلى التثبيت</a>
     <header className="site-header"><div className="shell header-inner">
-      <a className="wordmark" href="/" aria-label="ملهم، الرئيسية">ملهم<span>.</span></a>
+      <a className="wordmark" href="/" aria-label="إلهام، الرئيسية">إلهام<span>.</span></a>
       <nav aria-label="التنقل الرئيسي"><a href="#install">التثبيت</a><a href="#example">مثال</a><a href="https://ilham.io/" target="_blank" rel="noreferrer">إلهام <ArrowUpLeft size={14} /></a><ThemeToggle /></nav>
     </div></header>
     <main className="shell">
@@ -109,7 +109,7 @@ function App() {
         <a className="category-link" href={`https://ilham.io/category/${category.slug}/`} target="_blank" rel="noreferrer">تصفّح القسم على إلهام <ArrowUpLeft size={15} /></a>
       </section>
     </main>
-    <footer className="shell site-footer"><a className="wordmark" href="/">ملهم<span>.</span></a><p>التصاميم من <a href="https://ilham.io/" target="_blank" rel="noreferrer">إلهام <ArrowUpLeft size={14} /></a></p></footer>
+    <footer className="shell site-footer"><a className="wordmark" href="/">إلهام<span>.</span></a><p>التصاميم من <a href="https://ilham.io/" target="_blank" rel="noreferrer">إلهام <ArrowUpLeft size={14} /></a></p></footer>
   </>;
 }
 

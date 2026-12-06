@@ -12,7 +12,7 @@ export function ThemeToggle() {
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next === "dark" ? "#111111" : "#ffffff");
     setTheme(next);
     try {
-      localStorage.setItem("mulhem-theme", next);
+      localStorage.setItem("ilham-theme", next);
     } catch {
       // The current page can still switch themes when storage is unavailable.
     }

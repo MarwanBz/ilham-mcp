@@ -130,7 +130,7 @@ In the Codex workspace, direct public HTTP and the Node live MCP test worked wit
 
 The original project code and documentation are [MIT licensed](LICENSE). Ilham's catalogue, screenshots, fonts, trademarks, and featured websites remain subject to their respective owners' rights. Use the references for research and create original work. Review applicable site terms and permissions before operating a public instance.
 
-## ملهم installation website
+## Ilham MCP installation website
 
 Run `pnpm web:dev` to open the Arabic installation guide locally on port 3000. The guide includes copyable setup for Codex, Claude Code, Cursor, and OpenCode, plus copyable prompts and reference links by Ilham category.
 
