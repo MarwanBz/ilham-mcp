@@ -9,6 +9,7 @@ import "@fontsource/ibm-plex-sans-arabic/600.css";
 import "@fontsource/ibm-plex-sans-arabic/700.css";
 import { Button } from "./components/ui/button";
 import { ThemeToggle } from "./components/theme-toggle";
+import { TiltedCard } from "./components/tilted-card";
 import "./style.css";
 
 const endpoint = "https://ilham-mcp.kaka-mer1998.workers.dev/mcp";
@@ -78,9 +79,11 @@ function App() {
           <Button asChild className="install-link"><a href="#install">ثبّت <bdi lang="en">MCP server</bdi> <ArrowDown size={17} /></a></Button>
         </div>
         <figure className="reference">
-          <a className="reference-image" href="https://ilham.io/websites/dar-kuwait/" target="_blank" rel="noreferrer" aria-label="افتح موقع دار على إلهام">
-            <img src="https://ilham.io/screenshots/dar-kuwait.webp" alt="لقطة من موقع دار في قسم العقارات على إلهام" width="2048" height="2560" />
-          </a>
+          <TiltedCard className="reference-tilt">
+            <a className="reference-image" href="https://ilham.io/websites/dar-kuwait/" target="_blank" rel="noreferrer" aria-label="افتح موقع دار على إلهام">
+              <img src="https://ilham.io/screenshots/dar-kuwait.webp" alt="لقطة من موقع دار في قسم العقارات على إلهام" width="2048" height="2560" />
+            </a>
+          </TiltedCard>
           <figcaption><a href="https://ilham.io/websites/dar-kuwait/" target="_blank" rel="noreferrer">دار <ArrowUpLeft size={14} /></a><span>عقارات</span></figcaption>
         </figure>
       </section>
