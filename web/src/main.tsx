@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { DirectionProvider } from "@radix-ui/react-direction";
-import { ArrowDown, ArrowUpLeft, Check, Copy, Terminal } from "lucide-react";
+import { ArrowDown, ArrowUpLeft, Check, Copy, Server, Terminal } from "lucide-react";
 import { Tabs } from "radix-ui";
 import "@fontsource/ibm-plex-sans-arabic/400.css";
 import "@fontsource/ibm-plex-sans-arabic/500.css";
@@ -17,16 +17,28 @@ const clients = [
   { id: "claude", name: "Claude Code", guide: "شغّل الأمر من مجلد المشروع في الطرفية. بعدها اكتب ‎/mcp‎ في Claude Code وتأكد إن الخادم متصل.", code: `claude mcp add --transport http ilham ${endpoint}` },
   { id: "cursor", name: "Cursor", guide: "أضف هذا الإعداد إلى ‎.cursor/mcp.json‎ داخل مشروعك. إذا كان الملف فيه إعدادات ثانية، أضف Ilham معها.", code: JSON.stringify({ mcpServers: { ilham: { url: endpoint } } }, null, 2) },
   { id: "opencode", name: "OpenCode", guide: "أضف الإعداد إلى ‎opencode.json‎ داخل مشروعك، ثم أعد تشغيل OpenCode.", code: JSON.stringify({ mcp: { ilham: { type: "remote", url: endpoint, enabled: true, oauth: false } } }, null, 2) },
+  { id: "antigravity", name: "Antigravity", guide: "افتح Manage MCP Servers، ثم View raw config. أضف إعداد ilham داخل mcpServers واحفظ الملف.", code: JSON.stringify({ mcpServers: { ilham: { serverUrl: endpoint } } }, null, 2) },
 ];
 
 const categories = [
-  { slug: "real-estate", label: "عقارات", topic: "العقارات", project: "موقع عقاري عربي",
+  { slug: "real-estate", label: "عقارات", topic: "العقارات", project: "موقع عقاري عربي", topicEn: "real estate", projectEn: "an Arabic real estate website",
     references: [["dar-kuwait", "دار"], ["jalwaspaces", "مساحات جلوة"], ["hospitecharabia", "هوسبيتك العربية"]] },
-  { slug: "retail", label: "متاجر", topic: "المتاجر", project: "متجر عربي",
+  { slug: "retail", label: "متاجر", topic: "المتاجر", project: "متجر عربي", topicEn: "retail", projectEn: "an Arabic online store",
     references: [["hbob", "هبوب"], ["67autosa", "٦٧ للعناية بالسيارات"], ["desert-master", "ديزرت ماستر"]] },
-  { slug: "agency", label: "وكالات", topic: "الوكالات", project: "موقع عربي لوكالة",
+  { slug: "agency", label: "وكالات", topic: "الوكالات", project: "موقع عربي لوكالة", topicEn: "agency", projectEn: "an Arabic agency website",
     references: [["arbaamia", "أربعمية"], ["contentpower", "قوة المحتوى للتسويق"], ["dbspluswll", "DBS+ — حلول الأعمال الرقمية"]] },
 ];
+
+function Wiring({ branches, reverse = false }: { branches: number; reverse?: boolean }) {
+  return <svg className="workflow-wiring" viewBox="0 0 1000 80" preserveAspectRatio="none" aria-hidden="true">
+    <g transform={reverse ? "translate(0 80) scale(1 -1)" : undefined}>
+      {Array.from({ length: branches }, (_, index) => {
+        const x = (index + 0.5) * 1000 / branches;
+        return <path key={index} d={`M ${x} 0 C ${x} 48 500 33 500 80`} />;
+      })}
+    </g>
+  </svg>;
+}
 
 function CopyButton({ value, label = "نسخ", className }: { value: string; label?: string; className?: string }) {
   const [status, setStatus] = useState<"idle" | "copied" | "error">("idle");
@@ -46,7 +58,10 @@ function CopyButton({ value, label = "نسخ", className }: { value: string; lab
 
 function App() {
   const [category, setCategory] = useState(categories[0]);
-  const prompt = `استخدم Ilham MCP server وابحث لي عن ثلاثة مواقع عربية في قسم ${category.topic}. افتح لقطة لكل موقع، وقل لي باختصار وش يميّز تصميمه من ناحية الخطوط وترتيب المحتوى واتجاه RTL. بعدها اقترح تصميمًا أصليًا ل${category.project}، مستفيدًا من أفكار عامة، وأرفق روابط المواقع اللي رجعت لها.`;
+  const [promptLang, setPromptLang] = useState<"ar" | "en">("ar");
+  const prompt = promptLang === "ar"
+    ? `استخدم Ilham MCP server وابحث لي عن ثلاثة مواقع عربية في قسم ${category.topic}. افتح لقطة لكل موقع، وقل لي باختصار وش يميّز تصميمه من ناحية الخطوط وترتيب المحتوى واتجاه RTL. بعدها اقترح تصميمًا أصليًا ل${category.project}، مستفيدًا من أفكار عامة، وأرفق روابط المواقع اللي رجعت لها.`
+    : `Use the Ilham MCP server to find three Arabic websites in the ${category.topicEn} category. Open a screenshot of each site and briefly explain what stands out in its design in terms of typography, content hierarchy, and RTL direction. Then propose an original design for ${category.projectEn}, drawing on general ideas, and include links to the sites you referenced.`;
 
   return <>
     <a className="skip" href="#install">انتقل إلى التثبيت</a>
@@ -68,6 +83,26 @@ function App() {
           </a>
           <figcaption><a href="https://ilham.io/websites/dar-kuwait/" target="_blank" rel="noreferrer">دار <ArrowUpLeft size={14} /></a><span>عقارات</span></figcaption>
         </figure>
+      </section>
+
+      <section id="how-it-works" className="doc-section how-it-works" aria-labelledby="workflow-title">
+        <div className="section-heading">
+          <h2 id="workflow-title">كيف يشتغل؟</h2>
+          <p>اطلب من أداة البرمجة أمثلة لمشروعك، وخَلّها تشوف لقطات من تصاميم مواقع عربية.</p>
+        </div>
+        <div className="workflow-diagram">
+          <a className="workflow-hub workflow-origin" href="https://ilham.io/" target="_blank" rel="noreferrer">موقع إلهام <bdi lang="en">ilham.io</bdi> <ArrowUpLeft size={15} aria-hidden="true" /></a>
+          <Wiring branches={categories[0].references.length} reverse />
+          <ul className="workflow-sources" aria-label="مراجع من إلهام">
+            {categories[0].references.map(([slug, name]) => <li key={slug}><a href={`https://ilham.io/websites/${slug}/`} target="_blank" rel="noreferrer"><img src={`https://ilham.b-cdn.net/screenshots/${slug}.webp`} alt="" loading="lazy" width={2048} height={2560} /><span dir="auto">{name}</span></a></li>)}
+          </ul>
+          <Wiring branches={categories[0].references.length} />
+          <div className="workflow-hub workflow-server" lang="en" dir="ltr"><Server size={17} aria-hidden="true" />Ilham MCP</div>
+          <Wiring branches={clients.length} reverse />
+          <ul className="workflow-clients" aria-label="أدوات البرمجة">
+            {clients.map(client => <li key={client.id} lang="en"><img src={`/agents/${client.id}.svg`} alt="" width={78} height={78} /><span>{client.name}</span></li>)}
+          </ul>
+        </div>
       </section>
 
       <section id="install" className="doc-section" aria-labelledby="install-title">
@@ -92,10 +127,16 @@ function App() {
           <h2 id="example-title">جرّبه في <bdi lang="en">Coding Agent</bdi></h2>
           <p>بعد التثبيت، اختر المجال وانسخ الطلب إلى <bdi lang="en">Coding Agent</bdi>.</p>
         </div>
-        <div className="category-options" role="group" aria-label="أقسام إلهام">
-          {categories.map(item => <Button key={item.slug} type="button" variant={category.slug === item.slug ? "default" : "outline"} size="sm" aria-pressed={category.slug === item.slug} onClick={() => setCategory(item)}>{item.label}</Button>)}
+        <div className="prompt-controls">
+          <div className="category-options" role="group" aria-label="أقسام إلهام">
+            {categories.map(item => <Button key={item.slug} type="button" variant={category.slug === item.slug ? "default" : "outline"} size="sm" aria-pressed={category.slug === item.slug} onClick={() => setCategory(item)}>{item.label}</Button>)}
+          </div>
+          <div className="prompt-lang" role="group" aria-label="لغة الطلب">
+            <Button type="button" variant={promptLang === "ar" ? "default" : "outline"} size="sm" aria-pressed={promptLang === "ar"} onClick={() => setPromptLang("ar")}>عربي</Button>
+            <Button type="button" variant={promptLang === "en" ? "default" : "outline"} size="sm" aria-pressed={promptLang === "en"} onClick={() => setPromptLang("en")} lang="en">English</Button>
+          </div>
         </div>
-        <div className="prompt"><p>{prompt}</p><CopyButton key={category.slug} value={prompt} label="نسخ الطلب" /></div>
+        <div className="prompt"><p dir={promptLang === "en" ? "ltr" : "rtl"} lang={promptLang === "en" ? "en" : "ar"}>{prompt}</p><CopyButton key={`${category.slug}-${promptLang}`} value={prompt} label={promptLang === "en" ? "Copy prompt" : "نسخ الطلب"} /></div>
       </section>
 
       <section className="doc-section" aria-labelledby="references-title">
