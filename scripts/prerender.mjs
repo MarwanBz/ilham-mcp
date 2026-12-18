@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { render } from "../dist/server/entry-server.js";
 
 const site = new URL(process.env.SITE_URL ?? "https://ilham-mcp.vercel.app").origin;
+const mcpEndpoint = new URL(process.env.MCP_ENDPOINT ?? "https://ilham-mcp.kaka-mer1998.workers.dev/mcp").href;
 const webDir = fileURLToPath(new URL("../dist/web/", import.meta.url));
 const pages = [
   {
@@ -120,7 +121,7 @@ Use it when a user is designing an Arabic website or an RTL interface and needs 
 ## Start
 
 - [Arabic setup guide](${site}/): Install the remote MCP server in Codex, Claude Code, Cursor, OpenCode, or Antigravity, and copy a bilingual example prompt.
-- MCP endpoint: ${site}/mcp (Streamable HTTP, stateless POST). No account or API key is required.
+- MCP endpoint: ${mcpEndpoint} (Streamable HTTP, stateless POST). No account or API key is required.
 
 ## Tools
 
