@@ -177,6 +177,17 @@ nav a:hover, figcaption a:hover, .site-footer p a:hover { text-decoration: under
 .tool-example { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 .tool-example span { color: var(--muted); font-size: 13px; }
 .tool-example code { direction: ltr; unicode-bidi: isolate; padding: 3px 7px; border: 1px solid var(--line); border-radius: 5px; background: var(--inset); color: var(--ink); font-size: 12.5px; line-height: 1.7; overflow-wrap: anywhere; }
+.example-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 12px; align-items: start; }
+.example-prompt, .example-notes { display: grid; gap: 10px; align-content: start; padding: 16px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+.example-prompt { background: var(--inset); }
+.example-prompt-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.example-label { color: var(--muted); font-size: 13px; font-weight: 600; line-height: 1.6; }
+.example-prompt > p { font-size: 16px; line-height: 1.9; }
+.example-notes h3 { font-size: 15px; font-weight: 700; line-height: 1.6; }
+.example-notes ul { display: grid; gap: 6px; padding-inline-start: 18px; color: var(--muted); font-size: 14px; line-height: 1.75; }
+.example-notes .example-refs { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; }
+.example-notes .example-refs a { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 500; }
+.example-notes .example-refs a:hover { background: var(--hover); }
 
 @media (max-width: 760px) {
   .shell { width: calc(100% - 32px); }
@@ -195,6 +206,6 @@ nav a:hover, figcaption a:hover, .site-footer p a:hover { text-decoration: under
   .agent-links { grid-template-columns: 1fr; }
   .reference-page { padding-block: 30px 40px; }
   .reference-hero h1 { font-size: clamp(34px, 8vw, 48px); line-height: 1.28; }
-  .glossary-grid, .rtl-rules, .tool-grid { grid-template-columns: 1fr; }
+  .glossary-grid, .rtl-rules, .tool-grid, .example-grid { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .theme-toggle svg, .agent-links a, .reference-toc a { transition: none; } }

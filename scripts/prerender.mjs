@@ -58,6 +58,15 @@ const pages = [
     description: "دليل أدوات Ilham MCP العشر للبحث عن مراجع مواقع عربية، ومقارنتها وفحص لقطاتها، واستكشاف الخطوط والمصطلحات وإرشادات RTL.",
     schemaType: "CollectionPage",
   },
+  {
+    path: "/examples",
+    file: "examples.html",
+    lang: "ar",
+    dir: "rtl",
+    title: "أمثلة عملية لاستخدام Ilham MCP — مراجع عربية وRTL",
+    description: "ثلاثة أمثلة عملية لاستخدام Ilham MCP في تصميم موقع عقاري ومتجر إلكتروني وموقع وكالة: موجز جاهز للنسخ، مراجع من إلهام، وأسئلة توجّه الوكيل.",
+    schemaType: "CollectionPage",
+  },
 ];
 
 const escapeHtml = value => value.replace(/[&<>"]/g, character => (
@@ -222,6 +231,7 @@ Use it when a user is designing an Arabic website or an RTL interface and needs 
 - [Arabic RTL guide](${site}/rtl-guide): Practical guidance for document direction, layout, typography, mixed text, icons, forms, and testing.
 - [About and methodology](${site}/about): Data sources, lexical selection, independence, attribution, and honest limits.
 - [Tool reference](${site}/tools): All ten MCP tools with Arabic documentation and request examples.
+- [Worked examples](${site}/examples): Three Arabic briefs for real estate, retail, and agency sites with prompts, starting references, and agent questions.
 - Every page above also has a Markdown copy: append \`.md\` to the path (the home page is \`${site}/index.md\`).
 - [MCP server card](${site}/.well-known/mcp/server-card.json): Machine-readable endpoint, transport, and tool summary.
 - MCP endpoint: ${mcpEndpoint} (Streamable HTTP, stateless POST). No account or API key is required.
