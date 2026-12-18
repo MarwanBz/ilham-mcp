@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 import { Button } from "./ui/button";
 
-export function ThemeToggle() {
+export function ThemeToggle({ language = "ar" }: { language?: "ar" | "en" }) {
   const [theme, setTheme] = useState<"dark" | "light">("dark");
-  const label = theme === "dark" ? "فعّل المظهر الفاتح" : "فعّل المظهر الداكن";
+  const label = language === "en"
+    ? theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+    : theme === "dark" ? "فعّل المظهر الفاتح" : "فعّل المظهر الداكن";
 
   useEffect(() => {
     if (document.documentElement.dataset.theme === "light") setTheme("light");

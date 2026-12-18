@@ -1,22 +1,23 @@
 import { useState } from "react";
-import { ArrowDown, ArrowUpLeft, Check, Copy, Server, Terminal } from "lucide-react";
+import { ArrowDown, ArrowUpLeft, Server, Terminal } from "lucide-react";
 import { Tabs } from "radix-ui";
 import "@fontsource/ibm-plex-sans-arabic/400.css";
 import "@fontsource/ibm-plex-sans-arabic/500.css";
 import "@fontsource/ibm-plex-sans-arabic/600.css";
 import "@fontsource/ibm-plex-sans-arabic/700.css";
 import { Button } from "./components/ui/button";
-import { ThemeToggle } from "./components/theme-toggle";
+import { CopyButton } from "./components/copy-button";
+import { SiteFooter, SiteHeader } from "./components/site-chrome";
 import { TiltedCard } from "./components/tilted-card";
+import { mcpEndpoint } from "./config";
 import "./style.css";
 
-const endpoint = "https://ilham-mcp.kaka-mer1998.workers.dev/mcp";
 const clients = [
-  { id: "codex", name: "Codex", guide: "انسخ الأمر في الطرفية، وبعدها افتح جلسة جديدة في Codex.", code: `codex mcp add ilham --url ${endpoint}` },
-  { id: "claude", name: "Claude Code", guide: "شغّل الأمر من مجلد المشروع في الطرفية. بعدها اكتب ‎/mcp‎ في Claude Code وتأكد إن الخادم متصل.", code: `claude mcp add --transport http ilham ${endpoint}` },
-  { id: "cursor", name: "Cursor", guide: "أضف هذا الإعداد إلى ‎.cursor/mcp.json‎ داخل مشروعك. إذا كان الملف فيه إعدادات ثانية، أضف Ilham معها.", code: JSON.stringify({ mcpServers: { ilham: { url: endpoint } } }, null, 2) },
-  { id: "opencode", name: "OpenCode", guide: "أضف الإعداد إلى ‎opencode.json‎ داخل مشروعك، ثم أعد تشغيل OpenCode.", code: JSON.stringify({ mcp: { ilham: { type: "remote", url: endpoint, enabled: true, oauth: false } } }, null, 2) },
-  { id: "antigravity", name: "Antigravity", guide: "افتح Manage MCP Servers، ثم View raw config. أضف إعداد ilham داخل mcpServers واحفظ الملف.", code: JSON.stringify({ mcpServers: { ilham: { serverUrl: endpoint } } }, null, 2) },
+  { id: "codex", name: "Codex", guide: "انسخ الأمر في الطرفية، وبعدها افتح جلسة جديدة في Codex.", code: `codex mcp add ilham --url ${mcpEndpoint}` },
+  { id: "claude", name: "Claude Code", guide: "شغّل الأمر من مجلد المشروع في الطرفية. بعدها اكتب ‎/mcp‎ في Claude Code وتأكد إن الخادم متصل.", code: `claude mcp add --transport http ilham ${mcpEndpoint}` },
+  { id: "cursor", name: "Cursor", guide: "أضف هذا الإعداد إلى ‎.cursor/mcp.json‎ داخل مشروعك. إذا كان الملف فيه إعدادات ثانية، أضف Ilham معها.", code: JSON.stringify({ mcpServers: { ilham: { url: mcpEndpoint } } }, null, 2) },
+  { id: "opencode", name: "OpenCode", guide: "أضف الإعداد إلى ‎opencode.json‎ داخل مشروعك، ثم أعد تشغيل OpenCode.", code: JSON.stringify({ mcp: { ilham: { type: "remote", url: mcpEndpoint, enabled: true, oauth: false } } }, null, 2) },
+  { id: "antigravity", name: "Antigravity", guide: "افتح Manage MCP Servers، ثم View raw config. أضف إعداد ilham داخل mcpServers واحفظ الملف.", code: JSON.stringify({ mcpServers: { ilham: { serverUrl: mcpEndpoint } } }, null, 2) },
 ];
 
 const categories = [
@@ -39,22 +40,6 @@ function Wiring({ branches, reverse = false }: { branches: number; reverse?: boo
   </svg>;
 }
 
-function CopyButton({ value, label = "نسخ", className }: { value: string; label?: string; className?: string }) {
-  const [status, setStatus] = useState<"idle" | "copied" | "error">("idle");
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(value);
-      setStatus("copied");
-    } catch {
-      setStatus("error");
-    }
-  }
-  return <div className={className}>
-    <Button type="button" size="sm" variant="outline" onClick={() => void copy()}>{status === "copied" ? <Check /> : <Copy />}{status === "copied" ? "تم النسخ" : label}</Button>
-    <span className={status === "error" ? "copy-error" : "sr-only"} role="status">{status === "error" ? "تعذّر النسخ. حدّد النص وانسخه يدويًا." : status === "copied" ? "تم النسخ" : ""}</span>
-  </div>;
-}
-
 export function App() {
   const [category, setCategory] = useState(categories[0]);
   const [promptLang, setPromptLang] = useState<"ar" | "en">("ar");
@@ -64,10 +49,7 @@ export function App() {
 
   return <>
     <a className="skip" href="#install">انتقل إلى التثبيت</a>
-    <header className="site-header"><div className="shell header-inner">
-      <a className="wordmark" href="/" aria-label="إلهام، الرئيسية">إلهام<span>.</span></a>
-      <nav aria-label="التنقل الرئيسي"><a href="#install">التثبيت</a><a href="#example">مثال</a><a href="https://ilham.io/" target="_blank" rel="noreferrer">إلهام <ArrowUpLeft size={14} /></a><ThemeToggle /></nav>
-    </div></header>
+    <SiteHeader />
     <main className="shell">
       <section className="hero" aria-labelledby="hero-title">
         <div className="hero-copy">
@@ -120,7 +102,7 @@ export function App() {
             </div>
           </Tabs.Content>)}
         </Tabs.Root>
-        <div className="endpoint"><div><span>رابط <bdi lang="en">MCP server</bdi></span><code dir="ltr">{endpoint}</code></div><CopyButton value={endpoint} label="نسخ الرابط" /></div>
+        <div className="endpoint"><div><span>رابط <bdi lang="en">MCP server</bdi></span><code dir="ltr">{mcpEndpoint}</code></div><CopyButton value={mcpEndpoint} label="نسخ الرابط" /></div>
       </section>
 
       <section id="example" className="doc-section" aria-labelledby="example-title">
@@ -137,7 +119,7 @@ export function App() {
             <Button type="button" variant={promptLang === "en" ? "default" : "outline"} size="sm" aria-pressed={promptLang === "en"} onClick={() => setPromptLang("en")} lang="en">English</Button>
           </div>
         </div>
-        <div className="prompt"><p dir={promptLang === "en" ? "ltr" : "rtl"} lang={promptLang === "en" ? "en" : "ar"}>{prompt}</p><CopyButton key={`${category.slug}-${promptLang}`} value={prompt} label={promptLang === "en" ? "Copy prompt" : "نسخ الطلب"} /></div>
+        <div className="prompt"><p dir={promptLang === "en" ? "ltr" : "rtl"} lang={promptLang === "en" ? "en" : "ar"}>{prompt}</p><CopyButton key={`${category.slug}-${promptLang}`} value={prompt} label={promptLang === "en" ? "Copy prompt" : "نسخ الطلب"} language={promptLang} /></div>
       </section>
 
       <section className="doc-section" aria-labelledby="references-title">
@@ -151,6 +133,6 @@ export function App() {
         <a className="category-link" href={`https://ilham.io/category/${category.slug}/`} target="_blank" rel="noreferrer">تصفّح القسم على إلهام <ArrowUpLeft size={15} /></a>
       </section>
     </main>
-    <footer className="shell site-footer"><a className="wordmark" href="/">إلهام<span>.</span></a><p>التصاميم من <a href="https://ilham.io/" target="_blank" rel="noreferrer">إلهام <ArrowUpLeft size={14} /></a></p></footer>
+    <SiteFooter />
   </>;
 }
