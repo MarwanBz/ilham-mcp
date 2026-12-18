@@ -27,7 +27,7 @@ it("speaks Streamable HTTP and returns structured tool output", async () => {
   try {
     await client.connect(new StreamableHTTPClientTransport(url, { fetch: dispatch }));
     expect((await client.listTools()).tools.map(tool => tool.name).sort()).toEqual([
-      "compare_references", "get_font", "get_website", "list_categories", "list_fonts",
+      "compare_references", "get_font", "get_rtl_guidance", "get_website", "list_categories", "list_fonts",
       "lookup_design_term", "recommend_inspiration", "search_inspiration", "view_screenshot",
     ]);
     const result = await client.callTool({ name: "search_inspiration", arguments: { query: "فاتورة" } });
@@ -44,6 +44,10 @@ it("speaks Streamable HTTP and returns structured tool output", async () => {
     expect(typography.structuredContent).toMatchObject({
       totalTerms: glossary.filter(item => item.category === "typography").length,
     });
+    const bidi = await client.callTool({ name: "get_rtl_guidance", arguments: { topic: "bidi" } });
+    expect(bidi.structuredContent).toMatchObject({ origin: "Ilham MCP", topics: [{ id: "bidi" }] });
+    const allRtl = await client.callTool({ name: "get_rtl_guidance", arguments: {} });
+    expect(allRtl.structuredContent).toMatchObject({ topics: expect.arrayContaining([expect.objectContaining({ id: "document" })]) });
     const missingImage = await client.callTool({ name: "view_screenshot", arguments: { slug: "sample-invoice", index: 99 } });
     expect(missingImage).toMatchObject({ isError: true, structuredContent: { error: { code: "SCREENSHOT_NOT_FOUND" } } });
     expect((await client.callTool({ name: "get_website", arguments: { slug: "../x" } })).isError).toBe(true);

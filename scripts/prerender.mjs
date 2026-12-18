@@ -156,6 +156,7 @@ Use it when a user is designing an Arabic website or an RTL interface and needs 
 - \`list_fonts\`: Find Arabic fonts used by Ilham references, with website counts and Ilham font page URLs.
 - \`get_font\`: Read a font's Ilham page description and the websites in Ilham that use it.
 - \`lookup_design_term\`: Look up Arabic and English design vocabulary with bilingual definitions and RTL usage notes.
+- \`get_rtl_guidance\`: Get original RTL guidance for Arabic interfaces, optionally filtered to document direction, layout, typography, bidi, icons, forms, or testing.
 - \`compare_references\`: Compare two or three references, their shared fonts, and optional first screenshots.
 - \`view_screenshot\`: Open one gallery screenshot as an image for visual inspection.
 
@@ -164,6 +165,7 @@ Use it when a user is designing an Arabic website or an RTL interface and needs 
 - Search and recommendations use lexical matching, not visual similarity or a persistent index.
 - A still screenshot cannot establish responsive behavior, animation, keyboard access, or accessibility.
 - Font and technology labels reflect Ilham's listing at fetch time.
+- Glossary definitions and RTL guidance are original Ilham MCP content, separate from Ilham's published catalogue metadata.
 - The public endpoint is rate-limited and screenshots are bounded in size.
 `;
 

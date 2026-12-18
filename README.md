@@ -70,6 +70,7 @@ The request arguments are shown below. Text tools return a JSON text block and t
 | `list_fonts` | `{"query":"plex","limit":3}` | Fonts with stable slugs, website counts, and Ilham font page URLs, sorted by relevance and use |
 | `get_font` | `{"slug":"ibm-plex-sans-arabic"}` | Font page description and the websites that use it, with gallery links and thumbnails |
 | `lookup_design_term` | `{"query":"bidi"}` | Bilingual design terms with category, Arabic and English definitions, RTL notes, and matched terms |
+| `get_rtl_guidance` | `{"topic":"bidi"}` | Original RTL guidance topics with bilingual rules, or all topics when omitted |
 | `compare_references` | `{"slugs":["nashra","bynh"],"includeImages":true}` | Site metadata, shared fonts, per-item issues, and optional native gallery previews |
 
 Example `search_inspiration` result excerpt:
@@ -113,7 +114,7 @@ For `view_screenshot`, look for an item with `type: "image"`, for example `mimeT
 
 - [worker.ts](src/worker.ts) exposes a stateless Streamable HTTP MCP endpoint. It validates browser origins, accepts POST requests up to 16 KiB, and uses Cloudflare's per-IP rate limiting (60 requests per 60 seconds per Cloudflare location).
 - [server.ts](src/server.ts) defines the Zod-validated tools. [search.ts](src/search.ts) ranks Arabic-normalized and English title, slug, and category matches. Recommendations use the same lexical ranker. Use a short query, or browse with an empty query and a category filter. Neither tool performs visual similarity search or scans every detail page.
-- [shared/glossary.ts](shared/glossary.ts) contains original bilingual design vocabulary used by `lookup_design_term` and the public glossary page, separate from Ilham's published catalogue metadata.
+- [shared/glossary.ts](shared/glossary.ts) and [shared/rtl.ts](shared/rtl.ts) contain original bilingual vocabulary and RTL guidance used by `lookup_design_term`, `get_rtl_guidance`, and the public reference pages, separate from Ilham's published catalogue metadata.
 - [source.ts](src/source.ts) and [parse.ts](src/parse.ts) read the public rendered catalogue, detail, and font pages. The adapter checks robots, paces fetches per isolate, honors upstream backoff, applies timeouts and stream limits, and caches parsed metadata for 30 minutes per isolate. There's no persistent catalogue and no screenshot cache. Markup or catalogue pagination changes can reduce coverage and require adapter updates.
 - The adapter never fetches a submitted URL or the featured website itself. Screenshot delivery is restricted to published gallery paths on fixed Ilham origins. It checks the MIME type and image headers and returns JPEG, PNG, or WebP up to 1 MiB, 6,000 pixels per side, and 12 megapixels. Base64 adds roughly one-third to the response size.
 - Missing metadata appears as empty arrays or nulls. Descriptions are Ilham's published page descriptions. A font or technology label reflects Ilham's listing at fetch time. A static crop can't establish responsive behavior, animation, or accessibility.
