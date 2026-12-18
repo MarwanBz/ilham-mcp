@@ -54,6 +54,8 @@ const escapeHtml = value => value.replace(/[&<>"]/g, character => (
   { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[character]
 ));
 
+const ogImage = new URL("/og.png", site).href;
+
 function pageUrl(path) {
   return new URL(path, site).href;
 }
@@ -124,9 +126,15 @@ function head(page) {
     `<meta property="og:title" content="${title}" />`,
     `<meta property="og:description" content="${description}" />`,
     `<meta property="og:url" content="${url}" />`,
-    `<meta name="twitter:card" content="summary" />`,
+    `<meta property="og:locale" content="${page.lang === "ar" ? "ar_AR" : "en_US"}" />`,
+    `<meta property="og:image" content="${ogImage}" />`,
+    `<meta property="og:image:width" content="1200" />`,
+    `<meta property="og:image:height" content="630" />`,
+    `<meta property="og:image:alt" content="Ilham MCP: Arabic and RTL design references for AI coding agents" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
     `<meta name="twitter:title" content="${title}" />`,
     `<meta name="twitter:description" content="${description}" />`,
+    `<meta name="twitter:image" content="${ogImage}" />`,
     `<script type="application/ld+json">${jsonLd}</script>`,
   ].join("\n    ");
 }
