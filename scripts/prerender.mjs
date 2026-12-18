@@ -1,12 +1,145 @@
 import { readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { render } from "../dist/server/entry-server.js";
 
-const output = fileURLToPath(new URL("../dist/web/index.html", import.meta.url));
-const template = await readFile(output, "utf8");
-const root = '<div id="root"></div>';
+const site = new URL(process.env.SITE_URL ?? "https://ilham-mcp.vercel.app").origin;
+const webDir = fileURLToPath(new URL("../dist/web/", import.meta.url));
+const pages = [
+  {
+    path: "/",
+    file: "index.html",
+    title: "Ilham MCP — مراجع تصميم عربية وRTL لوكلاء البرمجة",
+    description: "خادم MCP مجاني يساعد Coding Agent على استكشاف تصاميم مواقع عربية حقيقية، ومقارنة الخطوط واتجاه RTL، وفتح اللقطات قبل بناء واجهتك.",
+  },
+];
 
+const escapeHtml = value => value.replace(/[&<>"]/g, character => (
+  { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[character]
+));
+
+function pageUrl(path) {
+  return new URL(path, site).href;
+}
+
+function structuredData(page) {
+  const url = pageUrl(page.path);
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": `${site}/#website`,
+        name: "Ilham MCP",
+        alternateName: ["إلهام MCP", "Ilham MCP"],
+        url: `${site}/`,
+        inLanguage: "ar",
+        description: page.description,
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": `${site}/#software`,
+        name: "Ilham MCP",
+        alternateName: "إلهام MCP",
+        applicationCategory: "DeveloperApplication",
+        applicationSubCategory: "Model Context Protocol server",
+        operatingSystem: "Web",
+        url,
+        description: page.description,
+        isAccessibleForFree: true,
+        featureList: [
+          "Search Arabic website design references",
+          "Recommend references from a project brief",
+          "Compare up to three references and shared fonts",
+          "Read published fonts and technologies",
+          "Inspect gallery screenshots",
+        ],
+        isPartOf: { "@id": `${site}/#website` },
+      },
+    ],
+  };
+}
+
+function head(page) {
+  const url = pageUrl(page.path);
+  const title = escapeHtml(page.title);
+  const description = escapeHtml(page.description);
+  const jsonLd = JSON.stringify(structuredData(page)).replace(/</g, "\\u003c");
+  return [
+    `<link rel="canonical" href="${url}" />`,
+    `<meta name="robots" content="index, follow, max-image-preview:large" />`,
+    `<meta property="og:type" content="website" />`,
+    `<meta property="og:site_name" content="Ilham MCP" />`,
+    `<meta property="og:title" content="${title}" />`,
+    `<meta property="og:description" content="${description}" />`,
+    `<meta property="og:url" content="${url}" />`,
+    `<meta name="twitter:card" content="summary" />`,
+    `<meta name="twitter:title" content="${title}" />`,
+    `<meta name="twitter:description" content="${description}" />`,
+    `<script type="application/ld+json">${jsonLd}</script>`,
+  ].join("\n    ");
+}
+
+const template = await readFile(join(webDir, "index.html"), "utf8");
+const root = '<div id="root"></div>';
 if (!template.includes(root)) throw new Error("Could not find the root element in dist/web/index.html");
 
-await writeFile(output, template.replace(root, `<div id="root">${render()}</div>`));
-console.log("Prerendered /");
+for (const page of pages) {
+  const html = template
+    .replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(page.title)}</title>`)
+    .replace(/<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${escapeHtml(page.description)}" />`)
+    .replace("</head>", `    ${head(page)}\n  </head>`)
+    .replace(root, `<div id="root">${page.path === "/" ? render() : ""}</div>`);
+  await writeFile(join(webDir, page.file), html);
+  console.log(`Prerendered ${page.path}`);
+}
+
+const sitemap = [
+  '<?xml version="1.0" encoding="UTF-8"?>',
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+  ...pages.map(page => `  <url>\n    <loc>${pageUrl(page.path)}</loc>\n  </url>`),
+  "</urlset>",
+  "",
+].join("\n");
+
+const robots = [
+  "User-agent: *",
+  "Allow: /",
+  "",
+  "# Public pages may be crawled, indexed, and cited.",
+  `Sitemap: ${site}/sitemap.xml`,
+  "",
+].join("\n");
+
+const llms = `# Ilham MCP
+
+> Ilham MCP is an independent, unofficial, free MCP server that lets coding agents explore Arabic-first website designs curated by Ilham, compare published typography and technology metadata, and open gallery screenshots.
+
+Use it when a user is designing an Arabic website or an RTL interface and needs real references to study. Treat the catalogue as reference material, inspect screenshots when visual evidence matters, and create original work. The catalogue, screenshots, fonts, and featured websites belong to Ilham and their respective owners.
+
+## Start
+
+- [Arabic setup guide](${site}/): Install the remote MCP server in Codex, Claude Code, Cursor, OpenCode, or Antigravity, and copy a bilingual example prompt.
+- MCP endpoint: ${site}/mcp (Streamable HTTP, stateless POST). No account or API key is required.
+
+## Tools
+
+- \`list_categories\`: List Ilham categories with Arabic names and stable slugs.
+- \`search_inspiration\`: Search Arabic website designs by name, slug, or category keywords. Use an empty query to browse.
+- \`recommend_inspiration\`: Shortlist references matched to a concrete project brief, with the matched terms explained.
+- \`get_website\`: Read an entry's published description, original website URL, fonts, technologies, palette, and screenshot indexes.
+- \`compare_references\`: Compare two or three references, their shared fonts, and optional first screenshots.
+- \`view_screenshot\`: Open one gallery screenshot as an image for visual inspection.
+
+## Limits
+
+- Search and recommendations use lexical matching, not visual similarity or a persistent index.
+- A still screenshot cannot establish responsive behavior, animation, keyboard access, or accessibility.
+- Font and technology labels reflect Ilham's listing at fetch time.
+- The public endpoint is rate-limited and screenshots are bounded in size.
+`;
+
+await writeFile(join(webDir, "sitemap.xml"), sitemap);
+await writeFile(join(webDir, "robots.txt"), robots);
+await writeFile(join(webDir, "llms.txt"), llms);
+console.log("Wrote robots.txt, sitemap.xml, and llms.txt");

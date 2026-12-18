@@ -14,7 +14,7 @@ pnpm build
 pnpm dev
 ```
 
-The local Streamable HTTP endpoint is `http://localhost:8787/mcp`. To use it remotely, sign in to Cloudflare with `pnpm exec wrangler login`, then run `pnpm deploy`. Append `/mcp` to the deployed Worker URL that Wrangler prints. The default Worker is public and has a Cloudflare rate-limit binding. Use `SCREENSHOTS_ENABLED = "false"` in the Wrangler variables to disable inline screenshots for a deployment.
+The local Streamable HTTP endpoint is `http://localhost:8787/mcp`. To use it remotely, sign in to Cloudflare with `pnpm exec wrangler login`, then run `pnpm deploy`. Append `/mcp` to the deployed Worker URL that Wrangler prints. Set `SITE_URL` to the canonical public origin when building; it defaults to `https://ilham-mcp.vercel.app` and drives canonical links, `robots.txt`, `sitemap.xml`, and `llms.txt`. The default Worker is public and has a Cloudflare rate-limit binding. Use `SCREENSHOTS_ENABLED = "false"` in the Wrangler variables to disable inline screenshots for a deployment.
 
 ## Connect an agent
 
