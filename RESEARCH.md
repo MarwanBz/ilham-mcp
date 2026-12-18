@@ -80,3 +80,20 @@ Inspo's home page puts a copyable install command beside its explanation of the 
 ### Copy and category examples
 
 The public guide now uses the same «تغذية بصرية» terminology as Ilham's catalogue, with plain Arabic instructions and English product terms. Inspo’s setup page pairs client-specific installation with a small example and a link to actual references. Awwwards MCP documents its detailed tools separately from worked inspiration examples, and Firecrawl places client setup near the start of its guide. Ilham MCP follows that pattern by pairing copyable prompts with real Ilham entries from the selected category. The public MCP server was checked for the available categories and sample entries. [Ilham catalogue](https://ilham.io/) · [Inspo MCP setup](https://inspomcp.dev/mcp) · [Awwwards README](https://github.com/INSANE0777/Awwwards-mcp/blob/e31f43f/README.md) · [Firecrawl README](https://github.com/firecrawl/firecrawl-mcp-server/blob/85e50c3/README.md)
+
+## Search and agent discovery surfaces
+
+Every public page is prerendered at build time (`scripts/prerender.mjs`) so crawlers and agents read the full content without running JavaScript. The same script derives the discovery files from one page list, so they cannot drift apart.
+
+| Surface | Purpose | Notes |
+| --- | --- | --- |
+| Canonical, robots meta, Open Graph, Twitter card | Search and social previews | The OG image (`web/public/og.png`) is a 1200×630 Arabic-first card rendered in headless Chrome with IBM Plex Sans Arabic, which shapes Arabic correctly. |
+| JSON-LD | Entity and page-type signals | `WebSite` and `SoftwareApplication` everywhere, a page-specific type, `BreadcrumbList` on inner pages, `DefinedTermSet` on the glossary, and `ItemList` on the tool reference. Built from `shared/` data, so structured data matches the visible content. |
+| `sitemap.xml`, `robots.txt` | Crawl discovery | No `lastmod`: Vercel's shallow clone cannot give accurate per-page dates, and an inaccurate `lastmod` is worse than none. |
+| `llms.txt`, `llms-full.txt`, per-page `.md` copies | Agent-readable text | Pages link their Markdown copy with `rel="alternate" type="text/markdown"`. |
+| `/.well-known/mcp/server-card.json` | Machine-readable MCP endpoint summary | A draft format that may change. Tools come from the `llms.txt` list. |
+| IndexNow key file | Bing and Yandex submission | Google does not support IndexNow; it relies on the sitemap in Search Console. |
+
+Decisions: no `hreflang`, because the Arabic and English pages are different documents rather than translations. Hashed assets are cached immutably, other static media for a day, and HTML always revalidates. No CSP yet, since the inline theme script and JSON-LD would need nonces or hashes.
+
+Verify with `seo crawl --url <site> --refresh --json`; a clean run reports no high-severity issues.
