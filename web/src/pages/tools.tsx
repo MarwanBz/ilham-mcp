@@ -55,6 +55,7 @@ export function ToolsPage() {
         </ul>
         <div className="reference-actions">
           <Button asChild><a href="/">دليل التثبيت بالعربية</a></Button>
+          <Button asChild variant="outline"><a href="/examples">أمثلة عملية</a></Button>
           <Button asChild variant="outline"><a href="/glossary">المصطلحات</a></Button>
           <Button asChild variant="outline"><a href="/about">المنهجية والحدود</a></Button>
         </div>

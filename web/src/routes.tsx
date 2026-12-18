@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import { App } from "./app";
 import { AboutPage } from "./pages/about";
+import { ExamplesPage } from "./pages/examples";
 import { ForAgentsPage } from "./pages/for-agents";
 import { GlossaryPage } from "./pages/glossary";
 import { RtlGuidePage } from "./pages/rtl-guide";
@@ -19,6 +20,7 @@ const routes: Record<string, SiteRoute> = {
   "/rtl-guide": { component: RtlGuidePage, lang: "ar", dir: "rtl" },
   "/about": { component: AboutPage, lang: "ar", dir: "rtl" },
   "/tools": { component: ToolsPage, lang: "ar", dir: "rtl" },
+  "/examples": { component: ExamplesPage, lang: "ar", dir: "rtl" },
 };
 
 export function resolveRoute(path: string) {
