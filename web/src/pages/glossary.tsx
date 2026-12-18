@@ -18,6 +18,7 @@ export function GlossaryPage() {
         <p className="intro">قاموس عربي وإنجليزي مختصر لمصطلحات التخطيط والخطوط واتجاه <bdi lang="en">RTL</bdi> والمكوّنات. استخدمه لكتابة ملخص تصميم واضح، أو لمقارنة المراجع بدقة، أو لفهم ما يعيده وكيلك البرمجي. هذا المرجع من إعداد <bdi lang="en">Ilham MCP</bdi> وهو منفصل عن بيانات كتالوج إلهام.</p>
         <div className="reference-actions">
           <Button asChild className="install-link"><a href="/#install">ثبّت <bdi lang="en">Ilham MCP</bdi></a></Button>
+          <Button asChild variant="outline"><a href="/rtl-guide">دليل <bdi lang="en">RTL</bdi> العملي</a></Button>
         </div>
         <nav id="categories" className="reference-toc" aria-label="أقسام القاموس">
           {categories.map(category => <a key={category.id} href={`#${category.id}`}>{category.ar}<span>{category.terms.length}</span></a>)}

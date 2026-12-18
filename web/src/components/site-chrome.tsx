@@ -27,8 +27,8 @@ export function SiteFooter({ language = "ar" }: { language?: Language }) {
     <a className="wordmark" href="/">إلهام<span>.</span></a>
     <p>
       {arabic
-        ? <><a href="/glossary">المصطلحات</a><span aria-hidden="true">·</span><a href="/for-agents" lang="en" dir="ltr">For agents</a><span aria-hidden="true">·</span><span>التصاميم من <a href="https://ilham.io/" target="_blank" rel="noreferrer">إلهام <ArrowUpLeft size={14} /></a></span></>
-        : <><a href="/glossary">Glossary</a><span aria-hidden="true">·</span><a href="/">Arabic guide</a><span aria-hidden="true">·</span><span>Designs from <a href="https://ilham.io/" target="_blank" rel="noreferrer">Ilham <ArrowUpLeft size={14} /></a></span></>}
+        ? <><a href="/glossary">المصطلحات</a><span aria-hidden="true">·</span><a href="/rtl-guide">دليل <bdi lang="en">RTL</bdi></a><span aria-hidden="true">·</span><a href="/for-agents" lang="en" dir="ltr">For agents</a><span aria-hidden="true">·</span><span>التصاميم من <a href="https://ilham.io/" target="_blank" rel="noreferrer">إلهام <ArrowUpLeft size={14} /></a></span></>
+        : <><a href="/glossary">Glossary</a><span aria-hidden="true">·</span><a href="/rtl-guide">RTL guide</a><span aria-hidden="true">·</span><a href="/">Arabic guide</a><span aria-hidden="true">·</span><span>Designs from <a href="https://ilham.io/" target="_blank" rel="noreferrer">Ilham <ArrowUpLeft size={14} /></a></span></>}
     </p>
   </footer>;
 }
