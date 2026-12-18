@@ -2,6 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { glossary, glossaryCategories, glossaryCategoryIds } from "../shared/glossary";
+import { rtlGuidance, rtlTopicIds } from "../shared/rtl";
 import { slugPattern, SourceError } from "./parse";
 import { normalize, rank, rankFonts, searchGlossary } from "./search";
 import type { createSource } from "./source";
@@ -50,7 +51,7 @@ async function result(work: () => Promise<CallToolResult>): Promise<CallToolResu
 
 export function createServer(source: ReturnType<typeof createSource>, screenshotsEnabled = true) {
   const server = new McpServer({ name: "ilham-mcp", version: "0.1.0" }, {
-    instructions: "Discover Arabic-first website and typography references curated by Ilham. Use search_inspiration or recommend_inspiration to find websites, list_fonts and get_font to explore Arabic fonts, lookup_design_term for bilingual design vocabulary, compare_references to compare two or three references, and view_screenshot to inspect visual evidence. Font, technology, and palette metadata is published by Ilham, while lookup_design_term is original Ilham MCP guidance; distinguish both from your own observations. Cite the Ilham gallery page for references you use and create original work.",
+    instructions: "Discover Arabic-first website and typography references curated by Ilham. Use search_inspiration or recommend_inspiration to find websites, list_fonts and get_font to explore Arabic fonts, lookup_design_term for bilingual design vocabulary, get_rtl_guidance for practical RTL checks, compare_references to compare two or three references, and view_screenshot to inspect visual evidence. Font, technology, and palette metadata is published by Ilham, while lookup_design_term and get_rtl_guidance are original Ilham MCP guidance; distinguish both from your own observations. Cite the Ilham gallery page for references you use and create original work.",
   });
 
   async function search(query: string, facet: string | undefined, count: number) {
@@ -122,6 +123,17 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
       totalTerms: pool.length,
       terms: searchGlossary(pool, query, limit),
     });
+  }));
+
+  server.registerTool("get_rtl_guidance", {
+    description: "Get practical RTL guidance for Arabic web interfaces covering document direction, layout, typography, mixed text, icons, forms, and testing. Omit topic to return all topics.",
+    inputSchema: {
+      topic: z.enum(rtlTopicIds).optional().describe("Optional topic filter: document, layout, typography, bidi, icons, forms, or testing"),
+    },
+    annotations: localAnnotations,
+  }, ({ topic }) => result(async () => {
+    const topics = topic ? rtlGuidance.filter(item => item.id === topic) : rtlGuidance;
+    return json({ origin: "Ilham MCP", topics });
   }));
 
   server.registerTool("compare_references", {
