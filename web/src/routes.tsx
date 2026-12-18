@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 import { App } from "./app";
 import { ForAgentsPage } from "./pages/for-agents";
 import { GlossaryPage } from "./pages/glossary";
+import { RtlGuidePage } from "./pages/rtl-guide";
 
 export interface SiteRoute {
   component: ComponentType;
@@ -13,6 +14,7 @@ const routes: Record<string, SiteRoute> = {
   "/": { component: App, lang: "ar", dir: "rtl" },
   "/for-agents": { component: ForAgentsPage, lang: "en", dir: "ltr" },
   "/glossary": { component: GlossaryPage, lang: "ar", dir: "rtl" },
+  "/rtl-guide": { component: RtlGuidePage, lang: "ar", dir: "rtl" },
 };
 
 export function resolveRoute(path: string) {

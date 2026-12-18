@@ -44,7 +44,7 @@ export function ForAgentsPage() {
         <ul className="agent-list">
           <li>The user wants an Arabic website, an Arabic product interface, or an RTL layout and needs real regional references.</li>
           <li>You need to compare published Arabic typography choices, fonts, technologies, palettes, or gallery screenshots.</li>
-          <li>You need concise Arabic and English design vocabulary for a brief, critique, or handoff.</li>
+          <li>You need concise Arabic and English design vocabulary or a practical RTL checklist for a brief, critique, implementation, or handoff.</li>
           <li>You want to inspect two or three references before writing an original design brief grounded in evidence.</li>
         </ul>
       </section>
@@ -84,6 +84,7 @@ export function ForAgentsPage() {
         </div>
         <ul className="agent-list">
           <li>Link to the Ilham gallery page for every reference you mention, and include the original website URL when discussing the live site.</li>
+          <li>When you use <code>lookup_design_term</code> or <code>get_rtl_guidance</code>, say that it is Ilham MCP guidance, not Ilham catalogue metadata, and link to the <a href="/glossary">glossary</a> or <a href="/rtl-guide">RTL guide</a> when helpful.</li>
           <li>Say which claims come from Ilham&apos;s published listing, which come from a screenshot you opened, and which are your own recommendations.</li>
           <li>Do not claim you inspected a screenshot you did not open, and do not imply that Ilham endorses your proposal or the user&apos;s product.</li>
           <li>The catalogue, screenshots, fonts, and featured websites belong to Ilham and their respective owners.</li>
@@ -124,13 +125,16 @@ export function ForAgentsPage() {
 
       <section id="machine" className="doc-section" aria-labelledby="machine-title">
         <div className="section-heading">
-          <h2 id="machine-title">Machine-readable files</h2>
+          <h2 id="machine-title">Site files and references</h2>
+          <p>Machine-readable discovery files and public reference pages.</p>
         </div>
         <div className="agent-links">
           <a href="/llms.txt"><div><strong>llms.txt</strong><span>Short site and tool summary</span></div><ArrowUpLeft size={16} aria-hidden="true" /></a>
           <a href="/sitemap.xml"><div><strong>sitemap.xml</strong><span>Public pages</span></div><ArrowUpLeft size={16} aria-hidden="true" /></a>
           <a href="/robots.txt"><div><strong>robots.txt</strong><span>Crawler policy</span></div><ArrowUpLeft size={16} aria-hidden="true" /></a>
           <a href="/"><div><strong>Arabic guide</strong><span>Primary setup and examples</span></div><ArrowUpLeft size={16} aria-hidden="true" /></a>
+          <a href="/glossary"><div><strong>Design glossary</strong><span>Arabic and English terms with RTL notes</span></div><ArrowUpLeft size={16} aria-hidden="true" /></a>
+          <a href="/rtl-guide"><div><strong>RTL guide</strong><span>Practical checks for Arabic interfaces</span></div><ArrowUpLeft size={16} aria-hidden="true" /></a>
         </div>
       </section>
     </main>

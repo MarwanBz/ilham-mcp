@@ -122,6 +122,7 @@ nav a:hover, figcaption a:hover, .site-footer p a:hover { text-decoration: under
 .agent-facts code { font-size: 12px; }
 .agent-list { display: grid; gap: 10px; padding-inline-start: 20px; list-style: disc; color: var(--muted); line-height: 1.7; }
 .agent-list strong, .agent-steps strong, .agent-links strong { color: var(--ink); font-weight: 600; }
+.agent-list a { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
 .agent-steps { display: grid; gap: 16px; padding: 0; list-style: none; counter-reset: step; }
 .agent-steps li { counter-increment: step; display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; align-items: start; color: var(--muted); line-height: 1.7; }
 .agent-steps li::before { content: counter(step); display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 600; }
@@ -156,6 +157,10 @@ nav a:hover, figcaption a:hover, .site-footer p a:hover { text-decoration: under
 .glossary-card > p[lang="en"] { font-size: 14px; line-height: 1.6; }
 .glossary-card > .glossary-note { padding-top: 8px; border-top: 1px solid var(--line); color: var(--ink); }
 .glossary-note strong { color: var(--muted); font-weight: 600; }
+.rtl-rules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 0; list-style: none; }
+.rtl-rules li { display: grid; gap: 6px; align-content: start; padding: 16px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+.rtl-rules li > p:first-child { font-size: 15px; line-height: 1.75; }
+.rtl-rules li > p[lang="en"] { color: var(--muted); font-size: 13px; line-height: 1.6; }
 
 @media (max-width: 760px) {
   .shell { width: calc(100% - 32px); }
@@ -174,6 +179,6 @@ nav a:hover, figcaption a:hover, .site-footer p a:hover { text-decoration: under
   .agent-links { grid-template-columns: 1fr; }
   .reference-page { padding-block: 30px 40px; }
   .reference-hero h1 { font-size: clamp(34px, 8vw, 48px); line-height: 1.28; }
-  .glossary-grid { grid-template-columns: 1fr; }
+  .glossary-grid, .rtl-rules { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .theme-toggle svg, .agent-links a, .reference-toc a { transition: none; } }
