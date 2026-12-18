@@ -1,6 +1,7 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { expect, it, vi } from "vitest";
+import { glossary } from "../shared/glossary";
 import { origin } from "../src/parse";
 import worker from "../src/worker";
 import { detail, fontDetail, fontHome, home } from "./fixtures";
@@ -27,7 +28,7 @@ it("speaks Streamable HTTP and returns structured tool output", async () => {
     await client.connect(new StreamableHTTPClientTransport(url, { fetch: dispatch }));
     expect((await client.listTools()).tools.map(tool => tool.name).sort()).toEqual([
       "compare_references", "get_font", "get_website", "list_categories", "list_fonts",
-      "recommend_inspiration", "search_inspiration", "view_screenshot",
+      "lookup_design_term", "recommend_inspiration", "search_inspiration", "view_screenshot",
     ]);
     const result = await client.callTool({ name: "search_inspiration", arguments: { query: "فاتورة" } });
     expect(result.structuredContent).toMatchObject({ results: [{ slug: "sample-invoice" }] });
@@ -35,6 +36,14 @@ it("speaks Streamable HTTP and returns structured tool output", async () => {
     expect(fonts.structuredContent).toMatchObject({ totalFonts: 2, fonts: [{ slug: "sample-sans" }] });
     const font = await client.callTool({ name: "get_font", arguments: { slug: "sample-sans" } });
     expect(font.structuredContent).toMatchObject({ font: { slug: "sample-sans", websites: [{ slug: "sample-invoice" }] } });
+    const term = await client.callTool({ name: "lookup_design_term", arguments: { query: "bidi" } });
+    expect(term.structuredContent).toMatchObject({
+      origin: "Ilham MCP", totalTerms: glossary.length, terms: [{ id: "bidi-isolation" }],
+    });
+    const typography = await client.callTool({ name: "lookup_design_term", arguments: { category: "typography", limit: 50 } });
+    expect(typography.structuredContent).toMatchObject({
+      totalTerms: glossary.filter(item => item.category === "typography").length,
+    });
     const missingImage = await client.callTool({ name: "view_screenshot", arguments: { slug: "sample-invoice", index: 99 } });
     expect(missingImage).toMatchObject({ isError: true, structuredContent: { error: { code: "SCREENSHOT_NOT_FOUND" } } });
     expect((await client.callTool({ name: "get_website", arguments: { slug: "../x" } })).isError).toBe(true);

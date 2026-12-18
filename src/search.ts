@@ -1,3 +1,4 @@
+import type { GlossaryTerm } from "../shared/glossary";
 import type { Category, Entry, Font } from "./parse";
 
 export function normalize(value: string) {
@@ -74,4 +75,27 @@ export function rankFonts(fonts: Font[], query: string, limit: number) {
     return [{ ...font, matchedTerms, score }];
   }).sort((a, b) => b.score - a.score || byUse(a, b)).slice(0, limit)
     .map(({ score: _score, ...font }) => font);
+}
+
+export function searchGlossary(terms: readonly GlossaryTerm[], query: string, limit: number): Array<GlossaryTerm & { matchedTerms?: string[] }> {
+  const phrase = normalize(query);
+  if (!phrase) return terms.slice(0, limit);
+  const words = [...new Set(phrase.split(" ").filter(Boolean))].map(word => ({
+    word,
+    variants: word.startsWith("ال") && word.length > 3 ? [word, word.slice(2)] : [word],
+  }));
+  const matchesAny = (text: string, variants: string[]) => variants.some(variant => text.includes(variant));
+  return terms.flatMap(term => {
+    const labels = [term.ar, term.en, term.id, ...(term.aliases ?? [])];
+    const labelText = normalize(labels.join(" "));
+    const detailText = normalize([term.definitionAr, term.definitionEn, term.note?.ar, term.note?.en].join(" "));
+    const labelMatches = words.filter(item => matchesAny(labelText, item.variants)).map(item => item.word);
+    const detailMatches = words.filter(item => !labelMatches.includes(item.word) && matchesAny(detailText, item.variants)).map(item => item.word);
+    const matchedTerms = [...labelMatches, ...detailMatches];
+    if (!matchedTerms.length) return [];
+    const exact = labels.some(value => normalize(value) === phrase);
+    const score = (exact ? 20 : 0) + labelMatches.length * 5 + detailMatches.length;
+    return [{ ...term, matchedTerms, score }];
+  }).sort((a, b) => b.score - a.score || a.en.localeCompare(b.en)).slice(0, limit)
+    .map(({ score: _score, ...term }) => term);
 }

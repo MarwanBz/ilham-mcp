@@ -1,8 +1,9 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
+import { glossary, glossaryCategories, glossaryCategoryIds } from "../shared/glossary";
 import { slugPattern, SourceError } from "./parse";
-import { normalize, rank, rankFonts } from "./search";
+import { normalize, rank, rankFonts, searchGlossary } from "./search";
 import type { createSource } from "./source";
 
 const slug = z.string().regex(slugPattern).describe("Website slug returned by search or the final segment of an Ilham website URL");
@@ -10,6 +11,7 @@ const fontSlug = z.string().regex(slugPattern).describe("Font slug returned by l
 const category = z.string().trim().min(1).max(80).optional().describe("Ilham category slug or Arabic name from list_categories");
 const limit = z.number().int().min(1).max(20).default(8).describe("Maximum number of references");
 const annotations = { readOnlyHint: true, openWorldHint: true };
+const localAnnotations = { readOnlyHint: true, openWorldHint: false };
 
 type ImageBlock = Extract<CallToolResult["content"][number], { type: "image" }>;
 
@@ -48,7 +50,7 @@ async function result(work: () => Promise<CallToolResult>): Promise<CallToolResu
 
 export function createServer(source: ReturnType<typeof createSource>, screenshotsEnabled = true) {
   const server = new McpServer({ name: "ilham-mcp", version: "0.1.0" }, {
-    instructions: "Discover Arabic-first website and typography references curated by Ilham. Use search_inspiration or recommend_inspiration to find websites, list_fonts and get_font to explore Arabic fonts, compare_references to compare two or three references, and view_screenshot to inspect visual evidence. Font, technology, and palette metadata is published by Ilham; distinguish it from your own observations. Cite the Ilham gallery page for references you use and create original work.",
+    instructions: "Discover Arabic-first website and typography references curated by Ilham. Use search_inspiration or recommend_inspiration to find websites, list_fonts and get_font to explore Arabic fonts, lookup_design_term for bilingual design vocabulary, compare_references to compare two or three references, and view_screenshot to inspect visual evidence. Font, technology, and palette metadata is published by Ilham, while lookup_design_term is original Ilham MCP guidance; distinguish both from your own observations. Cite the Ilham gallery page for references you use and create original work.",
   });
 
   async function search(query: string, facet: string | undefined, count: number) {
@@ -103,6 +105,24 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
     description: "Read a font's Ilham page description and the websites in Ilham that use it, with gallery links and thumbnails.",
     inputSchema: { slug: fontSlug }, annotations,
   }, ({ slug }) => result(async () => json({ font: await source.font(slug) })));
+
+  server.registerTool("lookup_design_term", {
+    description: "Look up Arabic and English web and product design vocabulary with short bilingual definitions and RTL usage notes. Use an empty query to browse terms, or filter by category.",
+    inputSchema: {
+      query: z.string().trim().max(120).default("").describe("Arabic or English design term, alias, or keyword, or an empty string to browse"),
+      category: z.enum(glossaryCategoryIds).optional().describe("Optional category filter: layout, typography, rtl, or interface"),
+      limit: z.number().int().min(1).max(50).default(10).describe("Maximum number of terms"),
+    },
+    annotations: localAnnotations,
+  }, ({ query, category, limit }) => result(async () => {
+    const pool = category ? glossary.filter(term => term.category === category) : glossary;
+    return json({
+      origin: "Ilham MCP",
+      categories: glossaryCategories,
+      totalTerms: pool.length,
+      terms: searchGlossary(pool, query, limit),
+    });
+  }));
 
   server.registerTool("compare_references", {
     description: "Compare two or three Ilham references, with shared fonts and optional native screenshots in input order.",
