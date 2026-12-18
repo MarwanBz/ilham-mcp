@@ -2,6 +2,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { expect, it, vi } from "vitest";
 import { glossary } from "../shared/glossary";
+import { toolDocs } from "../shared/tools";
 import { origin } from "../src/parse";
 import worker from "../src/worker";
 import { detail, fontDetail, fontHome, home } from "./fixtures";
@@ -26,10 +27,12 @@ it("speaks Streamable HTTP and returns structured tool output", async () => {
   const client = new Client({ name: "integration-test", version: "1" });
   try {
     await client.connect(new StreamableHTTPClientTransport(url, { fetch: dispatch }));
-    expect((await client.listTools()).tools.map(tool => tool.name).sort()).toEqual([
+    const toolNames = (await client.listTools()).tools.map(tool => tool.name).sort();
+    expect(toolNames).toEqual([
       "compare_references", "get_font", "get_rtl_guidance", "get_website", "list_categories", "list_fonts",
       "lookup_design_term", "recommend_inspiration", "search_inspiration", "view_screenshot",
     ]);
+    expect(toolNames).toEqual(toolDocs.map(tool => tool.name).sort());
     const result = await client.callTool({ name: "search_inspiration", arguments: { query: "فاتورة" } });
     expect(result.structuredContent).toMatchObject({ results: [{ slug: "sample-invoice" }] });
     const fonts = await client.callTool({ name: "list_fonts", arguments: { query: "sample" } });
