@@ -1,0 +1,32 @@
+import { ArrowUpLeft } from "lucide-react";
+import { ThemeToggle } from "./theme-toggle";
+
+type Language = "ar" | "en";
+
+export function SiteHeader({ language = "ar" }: { language?: Language }) {
+  const arabic = language === "ar";
+  const links = arabic
+    ? [{ href: "#install", label: "التثبيت" }, { href: "#example", label: "مثال" }]
+    : [{ href: "/", label: "Guide" }, { href: "/#install", label: "Install" }];
+
+  return <header className="site-header"><div className="shell header-inner">
+    <a className="wordmark" href="/" aria-label={arabic ? "إلهام، الرئيسية" : "Ilham MCP home"}>إلهام<span>.</span></a>
+    <nav aria-label={arabic ? "التنقل الرئيسي" : "Primary"}>
+      {links.map(link => <a key={link.href} href={link.href}>{link.label}</a>)}
+      <a href="https://ilham.io/" target="_blank" rel="noreferrer">{arabic ? "إلهام" : "Ilham"} <ArrowUpLeft size={14} /></a>
+      <ThemeToggle language={language} />
+    </nav>
+  </div></header>;
+}
+
+export function SiteFooter({ language = "ar" }: { language?: Language }) {
+  const arabic = language === "ar";
+  return <footer className="shell site-footer">
+    <a className="wordmark" href="/">إلهام<span>.</span></a>
+    <p>
+      {arabic
+        ? <><a href="/for-agents" lang="en" dir="ltr">For agents</a><span aria-hidden="true">·</span><span>التصاميم من <a href="https://ilham.io/" target="_blank" rel="noreferrer">إلهام <ArrowUpLeft size={14} /></a></span></>
+        : <><a href="/">Arabic guide</a><span aria-hidden="true">·</span><span>Designs from <a href="https://ilham.io/" target="_blank" rel="noreferrer">Ilham <ArrowUpLeft size={14} /></a></span></>}
+    </p>
+  </footer>;
+}

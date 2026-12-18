@@ -103,9 +103,37 @@ nav a:hover, figcaption a:hover, .site-footer p a:hover { text-decoration: under
 .reference-links a { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block: 12px; }
 .reference-links a:hover bdi, .category-link:hover { text-decoration: underline; text-underline-offset: 4px; }
 .category-link { display: inline-flex; width: fit-content; align-items: center; gap: 5px; color: var(--muted); font-size: 14px; }
-.site-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 88px; }
+.site-footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; min-height: 88px; }
 .site-footer .wordmark { font-size: 31px; }
-.site-footer p { color: var(--muted); font-size: 14px; }
+.site-footer p { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 10px; color: var(--muted); font-size: 14px; }
+.site-footer p a[dir="ltr"] { display: inline; }
+
+.agent-page { padding-block: 48px 56px; }
+.agent-hero { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(280px, .8fr); gap: 54px; align-items: start; padding-bottom: 42px; border-bottom: 1px solid var(--line); }
+.agent-hero h1 { font-size: clamp(38px, 5vw, 64px); line-height: 1.07; font-weight: 700; letter-spacing: -.045em; margin-block: 0 16px; }
+.agent-hero .intro { max-width: 660px; margin-bottom: 24px; }
+.agent-hero .intro a { text-decoration: underline; text-underline-offset: 4px; }
+.agent-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.agent-facts { padding: 20px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+.agent-facts dl { display: grid; gap: 14px; margin: 0; }
+.agent-facts div { display: grid; gap: 3px; }
+.agent-facts dt { color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.agent-facts dd { margin: 0; line-height: 1.55; overflow-wrap: anywhere; }
+.agent-facts code { font-size: 12px; }
+.agent-list { display: grid; gap: 10px; padding-inline-start: 20px; list-style: disc; color: var(--muted); line-height: 1.7; }
+.agent-list strong, .agent-steps strong, .agent-links strong { color: var(--ink); font-weight: 600; }
+.agent-steps { display: grid; gap: 16px; padding: 0; list-style: none; counter-reset: step; }
+.agent-steps li { counter-increment: step; display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; align-items: start; color: var(--muted); line-height: 1.7; }
+.agent-steps li::before { content: counter(step); display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 600; }
+.agent-steps strong { display: block; margin-bottom: 2px; }
+.agent-steps code, .agent-list code { color: var(--ink); font-size: 13px; }
+.agent-example { margin-top: 4px; }
+.agent-example .code-toolbar > span { font-size: 13px; }
+.agent-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.agent-links a { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); transition: background .15s ease; }
+.agent-links a:hover { background: var(--hover); }
+.agent-links a > div { display: grid; gap: 2px; }
+.agent-links span { color: var(--muted); font-size: 13px; }
 
 @media (max-width: 760px) {
   .shell { width: calc(100% - 32px); }
@@ -119,5 +147,8 @@ nav a:hover, figcaption a:hover, .site-footer p a:hover { text-decoration: under
   .wordmark { font-size: 32px; }
   .endpoint, .prompt { align-items: start; flex-wrap: wrap; }
   .section-heading h2 { font-size: 30px; }
+  .agent-page { padding-block: 30px 40px; }
+  .agent-hero { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .agent-links { grid-template-columns: 1fr; }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .theme-toggle svg { transition: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .theme-toggle svg, .agent-links a { transition: none; } }

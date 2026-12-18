@@ -10,8 +10,18 @@ const pages = [
   {
     path: "/",
     file: "index.html",
+    lang: "ar",
+    dir: "rtl",
     title: "Ilham MCP — مراجع تصميم عربية وRTL لوكلاء البرمجة",
     description: "خادم MCP مجاني يساعد Coding Agent على استكشاف تصاميم مواقع عربية حقيقية، ومقارنة الخطوط واتجاه RTL، وفتح اللقطات قبل بناء واجهتك.",
+  },
+  {
+    path: "/for-agents",
+    file: "for-agents.html",
+    lang: "en",
+    dir: "ltr",
+    title: "For AI agents — Ilham MCP",
+    description: "How AI coding agents can use Ilham MCP for Arabic-first website design, RTL, and typography references: workflow, citation guidance, limits, and endpoint.",
   },
 ];
 
@@ -25,39 +35,51 @@ function pageUrl(path) {
 
 function structuredData(page) {
   const url = pageUrl(page.path);
+  const website = {
+    "@type": "WebSite",
+    "@id": `${site}/#website`,
+    name: "Ilham MCP",
+    alternateName: ["إلهام MCP", "Ilham MCP"],
+    url: `${site}/`,
+    inLanguage: "ar",
+  };
+  const software = {
+    "@type": "SoftwareApplication",
+    "@id": `${site}/#software`,
+    name: "Ilham MCP",
+    alternateName: "إلهام MCP",
+    applicationCategory: "DeveloperApplication",
+    applicationSubCategory: "Model Context Protocol server",
+    operatingSystem: "Web",
+    url: `${site}/`,
+    isAccessibleForFree: true,
+    featureList: [
+      "Search Arabic website design references",
+      "Recommend references from a project brief",
+      "Compare up to three references and shared fonts",
+      "Read published fonts and technologies",
+      "Inspect gallery screenshots",
+    ],
+  };
+  if (page.path === "/") {
+    return {
+      "@context": "https://schema.org",
+      "@graph": [
+        { ...website, description: page.description },
+        { ...software, url, description: page.description, isPartOf: { "@id": `${site}/#website` } },
+      ],
+    };
+  }
   return {
     "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "WebSite",
-        "@id": `${site}/#website`,
-        name: "Ilham MCP",
-        alternateName: ["إلهام MCP", "Ilham MCP"],
-        url: `${site}/`,
-        inLanguage: "ar",
-        description: page.description,
-      },
-      {
-        "@type": "SoftwareApplication",
-        "@id": `${site}/#software`,
-        name: "Ilham MCP",
-        alternateName: "إلهام MCP",
-        applicationCategory: "DeveloperApplication",
-        applicationSubCategory: "Model Context Protocol server",
-        operatingSystem: "Web",
-        url,
-        description: page.description,
-        isAccessibleForFree: true,
-        featureList: [
-          "Search Arabic website design references",
-          "Recommend references from a project brief",
-          "Compare up to three references and shared fonts",
-          "Read published fonts and technologies",
-          "Inspect gallery screenshots",
-        ],
-        isPartOf: { "@id": `${site}/#website` },
-      },
-    ],
+    "@type": "WebPage",
+    "@id": `${url}#webpage`,
+    url,
+    name: page.title,
+    description: page.description,
+    inLanguage: page.lang,
+    isPartOf: { ...website, description: "Arabic-first design references for coding agents" },
+    about: software,
   };
 }
 
@@ -87,10 +109,11 @@ if (!template.includes(root)) throw new Error("Could not find the root element i
 
 for (const page of pages) {
   const html = template
+    .replace('<html lang="ar" dir="rtl"', `<html lang="${page.lang}" dir="${page.dir}"`)
     .replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(page.title)}</title>`)
     .replace(/<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${escapeHtml(page.description)}" />`)
     .replace("</head>", `    ${head(page)}\n  </head>`)
-    .replace(root, `<div id="root">${page.path === "/" ? render() : ""}</div>`);
+    .replace(root, `<div id="root">${render(page.path)}</div>`);
   await writeFile(join(webDir, page.file), html);
   console.log(`Prerendered ${page.path}`);
 }
@@ -120,6 +143,7 @@ Use it when a user is designing an Arabic website or an RTL interface and needs 
 
 ## Start
 
+- [Agent briefing](${site}/for-agents): When to use Ilham MCP, a recommended tool workflow, citation guidance, and honest limits.
 - [Arabic setup guide](${site}/): Install the remote MCP server in Codex, Claude Code, Cursor, OpenCode, or Antigravity, and copy a bilingual example prompt.
 - MCP endpoint: ${mcpEndpoint} (Streamable HTTP, stateless POST). No account or API key is required.
 
