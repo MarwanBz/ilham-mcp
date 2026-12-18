@@ -1,6 +1,7 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import * as cheerio from "cheerio";
 import { render } from "../dist/server/entry-server.js";
 
 const site = new URL(process.env.SITE_URL ?? "https://ilham-mcp.vercel.app").origin;
@@ -28,7 +29,7 @@ const pages = [
     file: "glossary.html",
     lang: "ar",
     dir: "rtl",
-    title: "مصطلحات تصميم الويب وRTL بالعربية والإنجليزية — Ilham MCP",
+    title: "قاموس مصطلحات تصميم الويب وRTL — Ilham MCP",
     description: "قاموس عربي وإنجليزي مختصر لمصطلحات التصميم واتجاه RTL: التخطيط، الخطوط، النصوص المختلطة، والمكوّنات، مع ملاحظات عملية لكل مصطلح.",
   },
   {
@@ -55,6 +56,31 @@ const escapeHtml = value => value.replace(/[&<>"]/g, character => (
 ));
 
 const ogImage = new URL("/og.png", site).href;
+
+const markdownPath = page => (page.path === "/" ? "/index.md" : `${page.path}.md`);
+
+// Converts the prerendered <main> content into plain Markdown for agents that prefer text over HTML.
+function toMarkdown(page, html) {
+  const $ = cheerio.load(html);
+  const inline = node => $(node).clone().find("script,style,svg,button").remove().end().html()
+    .replace(/<a [^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g, (_, href, text) => `[${text.replace(/<[^>]+>/g, "")}](${new URL(href, site).href})`)
+    .replace(/<code[^>]*>([\s\S]*?)<\/code>/g, (_, text) => `\`${text.replace(/<[^>]+>/g, "")}\``)
+    .replace(/<br\s*\/?>/g, " ")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ").trim();
+  const lines = [`# ${page.title}`, "", `> ${page.description}`, "", `Source: ${pageUrl(page.path)}`, ""];
+  $("main").find("h1,h2,h3,h4,p,li,pre").each((_, node) => {
+    const tag = node.tagName;
+    if (tag === "pre") return void lines.push("```", $(node).text().trim(), "```", "");
+    const text = inline(node);
+    if (!text) return;
+    if (tag === "li") return void lines.push(`- ${text}`);
+    if (/^h[1-4]$/.test(tag)) return void lines.push("", `${"#".repeat(Math.max(2, Number(tag[1])))} ${text}`, "");
+    lines.push(text, "");
+  });
+  return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n";
+}
 
 function pageUrl(path) {
   return new URL(path, site).href;
@@ -120,6 +146,7 @@ function head(page) {
   const jsonLd = JSON.stringify(structuredData(page)).replace(/</g, "\\u003c");
   return [
     `<link rel="canonical" href="${url}" />`,
+    `<link rel="alternate" type="text/markdown" href="${pageUrl(markdownPath(page))}" />`,
     `<meta name="robots" content="index, follow, max-image-preview:large" />`,
     `<meta property="og:type" content="website" />`,
     `<meta property="og:site_name" content="Ilham MCP" />`,
@@ -151,6 +178,7 @@ for (const page of pages) {
     .replace("</head>", `    ${head(page)}\n  </head>`)
     .replace(root, `<div id="root">${render(page.path)}</div>`);
   await writeFile(join(webDir, page.file), html);
+  await writeFile(join(webDir, markdownPath(page).slice(1)), toMarkdown(page, html));
   console.log(`Prerendered ${page.path}`);
 }
 
@@ -184,6 +212,8 @@ Use it when a user is designing an Arabic website or an RTL interface and needs 
 - [Arabic design glossary](${site}/glossary): Arabic and English web and RTL design terms with definitions and usage notes.
 - [Arabic RTL guide](${site}/rtl-guide): Practical guidance for document direction, layout, typography, mixed text, icons, forms, and testing.
 - [About and methodology](${site}/about): Data sources, lexical selection, independence, attribution, and honest limits.
+- Every page above also has a Markdown copy: append \`.md\` to the path (the home page is \`${site}/index.md\`).
+- [MCP server card](${site}/.well-known/mcp/server-card.json): Machine-readable endpoint, transport, and tool summary.
 - MCP endpoint: ${mcpEndpoint} (Streamable HTTP, stateless POST). No account or API key is required.
 
 ## Tools
@@ -208,6 +238,18 @@ Use it when a user is designing an Arabic website or an RTL interface and needs 
 - The public endpoint is rate-limited and screenshots are bounded in size.
 `;
 
+const tools = [...llms.matchAll(/^- `(\w+)`: (.+)$/gm)].map(([, name, description]) => ({ name, description }));
+const serverCard = {
+  // Draft MCP server-card shape; fields may change as the specification settles.
+  serverInfo: { name: "ilham-mcp", title: "Ilham MCP", version: "1.0.0" },
+  description: "Free, unofficial MCP server for Arabic-first website design references, fonts, and RTL guidance.",
+  documentationUrl: `${site}/for-agents`,
+  transport: { type: "streamable-http", url: mcpEndpoint },
+  authentication: { required: false },
+  tools,
+};
+await mkdir(join(webDir, ".well-known/mcp"), { recursive: true });
+await writeFile(join(webDir, ".well-known/mcp/server-card.json"), `${JSON.stringify(serverCard, null, 2)}\n`);
 await writeFile(join(webDir, "sitemap.xml"), sitemap);
 await writeFile(join(webDir, "robots.txt"), robots);
 await writeFile(join(webDir, "llms.txt"), llms);
