@@ -148,7 +148,13 @@ nav a:hover, figcaption a:hover, .site-footer p a:hover { text-decoration: under
 .reference-toc span { color: var(--muted); font-size: 12px; }
 .reference-page .section-heading h2 { letter-spacing: 0; line-height: 1.3; }
 .reference-page code { font-size: .9em; }
+.reference-copy { display: grid; gap: 12px; max-width: 780px; color: var(--muted); font-size: 16px; line-height: 1.8; }
+.reference-copy a { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
 .glossary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.about-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.about-grid article { display: grid; gap: 8px; align-content: start; padding: 16px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+.about-grid h3 { font-size: 18px; font-weight: 700; line-height: 1.5; }
+.about-grid p { color: var(--muted); font-size: 15px; line-height: 1.75; }
 .glossary-card { display: grid; gap: 8px; align-content: start; padding: 16px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
 .glossary-title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
 .glossary-title h3 { font-size: 20px; font-weight: 700; line-height: 1.45; }
