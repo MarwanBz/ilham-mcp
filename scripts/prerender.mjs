@@ -137,7 +137,7 @@ const robots = [
 
 const llms = `# Ilham MCP
 
-> Ilham MCP is an independent, unofficial, free MCP server that lets coding agents explore Arabic-first website designs curated by Ilham, compare published typography and technology metadata, and open gallery screenshots.
+> Ilham MCP is an independent, unofficial, free MCP server that lets coding agents explore Arabic-first website designs curated by Ilham, look up Arabic fonts and bilingual design vocabulary, compare published typography and technology metadata, and open gallery screenshots.
 
 Use it when a user is designing an Arabic website or an RTL interface and needs real references to study. Treat the catalogue as reference material, inspect screenshots when visual evidence matters, and create original work. The catalogue, screenshots, fonts, and featured websites belong to Ilham and their respective owners.
 
@@ -155,6 +155,7 @@ Use it when a user is designing an Arabic website or an RTL interface and needs 
 - \`get_website\`: Read an entry's published description, original website URL, fonts, technologies, palette, and screenshot indexes.
 - \`list_fonts\`: Find Arabic fonts used by Ilham references, with website counts and Ilham font page URLs.
 - \`get_font\`: Read a font's Ilham page description and the websites in Ilham that use it.
+- \`lookup_design_term\`: Look up Arabic and English design vocabulary with bilingual definitions and RTL usage notes.
 - \`compare_references\`: Compare two or three references, their shared fonts, and optional first screenshots.
 - \`view_screenshot\`: Open one gallery screenshot as an image for visual inspection.
 

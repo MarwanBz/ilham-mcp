@@ -44,6 +44,7 @@ export function ForAgentsPage() {
         <ul className="agent-list">
           <li>The user wants an Arabic website, an Arabic product interface, or an RTL layout and needs real regional references.</li>
           <li>You need to compare published Arabic typography choices, fonts, technologies, palettes, or gallery screenshots.</li>
+          <li>You need concise Arabic and English design vocabulary for a brief, critique, or handoff.</li>
           <li>You want to inspect two or three references before writing an original design brief grounded in evidence.</li>
         </ul>
       </section>
@@ -71,7 +72,7 @@ export function ForAgentsPage() {
           <li><div><strong>Read the metadata.</strong> Call <code>get_website</code> for the published description, original website URL, fonts, technologies, palette, and screenshot indexes.</div></li>
           <li><div><strong>Inspect visual evidence.</strong> Call <code>view_screenshot</code> before describing layout or typography from a screenshot. Base observations only on images you actually opened.</div></li>
           <li><div><strong>Compare when choosing a direction.</strong> Call <code>compare_references</code> with two or three slugs to see shared fonts and optional previews under the image budget.</div></li>
-          <li><div><strong>Synthesize and cite.</strong> Turn what you learned into an original design direction for the user. Separate Ilham&apos;s published metadata, your visual observations, and your proposed decisions.</div></li>
+          <li><div><strong>Synthesize and cite.</strong> Turn what you learned into an original design direction for the user. Use <code>lookup_design_term</code> when you need precise Arabic or English design vocabulary. Separate Ilham&apos;s published metadata, your observations, Ilham MCP&apos;s glossary, and your proposed decisions.</div></li>
         </ol>
       </section>
 
