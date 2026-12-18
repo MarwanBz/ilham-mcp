@@ -3,7 +3,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { expect, it, vi } from "vitest";
 import { origin } from "../src/parse";
 import worker from "../src/worker";
-import { detail, home } from "./fixtures";
+import { detail, fontDetail, fontHome, home } from "./fixtures";
 
 const url = new URL("https://local.example/mcp");
 const env = {
@@ -18,16 +18,23 @@ it("speaks Streamable HTTP and returns structured tool output", async () => {
     if (String(input) === `${origin}/`) return new Response(home);
     if (String(input) === `${origin}/websites/sample-invoice/` ||
         String(input) === `${origin}/websites/sample-cafe/`) return new Response(detail);
+    if (String(input) === `${origin}/fonts/`) return new Response(fontHome);
+    if (String(input) === `${origin}/fonts/sample-sans/`) return new Response(fontDetail);
     return new Response(null, { status: 404 });
   });
   const client = new Client({ name: "integration-test", version: "1" });
   try {
     await client.connect(new StreamableHTTPClientTransport(url, { fetch: dispatch }));
     expect((await client.listTools()).tools.map(tool => tool.name).sort()).toEqual([
-      "compare_references", "get_website", "list_categories", "recommend_inspiration", "search_inspiration", "view_screenshot",
+      "compare_references", "get_font", "get_website", "list_categories", "list_fonts",
+      "recommend_inspiration", "search_inspiration", "view_screenshot",
     ]);
     const result = await client.callTool({ name: "search_inspiration", arguments: { query: "فاتورة" } });
     expect(result.structuredContent).toMatchObject({ results: [{ slug: "sample-invoice" }] });
+    const fonts = await client.callTool({ name: "list_fonts", arguments: { query: "sample" } });
+    expect(fonts.structuredContent).toMatchObject({ totalFonts: 2, fonts: [{ slug: "sample-sans" }] });
+    const font = await client.callTool({ name: "get_font", arguments: { slug: "sample-sans" } });
+    expect(font.structuredContent).toMatchObject({ font: { slug: "sample-sans", websites: [{ slug: "sample-invoice" }] } });
     const missingImage = await client.callTool({ name: "view_screenshot", arguments: { slug: "sample-invoice", index: 99 } });
     expect(missingImage).toMatchObject({ isError: true, structuredContent: { error: { code: "SCREENSHOT_NOT_FOUND" } } });
     expect((await client.callTool({ name: "get_website", arguments: { slug: "../x" } })).isError).toBe(true);
@@ -49,7 +56,7 @@ it("speaks Streamable HTTP and returns structured tool output", async () => {
     await client.close();
     upstream.mockRestore();
   }
-});
+}, 15_000);
 
 it("rejects cross-origin and rate-limited requests", async () => {
   expect((await dispatch(url, { method: "POST", headers: { Origin: "https://untrusted.example" } })).status).toBe(403);

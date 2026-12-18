@@ -26,3 +26,17 @@ export const detail = `<meta name="description" content="وصف من الدلي�
 <div class="gallery-cell"><img src="https://example.org/screenshots/untrusted.webp"></div>
 </div></div><img src="https://ilham.io/screenshots/related.webp">
 </main>`;
+
+export const fontHome = `<main>
+<a class="pill" href="/fonts/sample-sans/">Sample Sans<span class="pill-count"> · 12</span></a>
+<a class="pill" href="/fonts/arabic-serif/">Arabic Serif<span class="pill-count"> · 3</span></a>
+</main>`;
+
+export const fontDetail = `<meta name="description" content="مواقع تستخدم خط Sample Sans">
+<main><header class="collection-head"><h1>مواقع عربية تستخدم خط Sample Sans</h1></header>
+<div class="websites">
+<a class="card" href="/websites/sample-invoice/">
+  <img src="https://ilham.b-cdn.net/screenshots/sample.webp"><h2>فَاتورة</h2>
+  <span class="t-chip-label">تطبيقات ويب</span>
+</a>
+</div></main>`;

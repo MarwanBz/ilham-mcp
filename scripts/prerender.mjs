@@ -153,6 +153,8 @@ Use it when a user is designing an Arabic website or an RTL interface and needs 
 - \`search_inspiration\`: Search Arabic website designs by name, slug, or category keywords. Use an empty query to browse.
 - \`recommend_inspiration\`: Shortlist references matched to a concrete project brief, with the matched terms explained.
 - \`get_website\`: Read an entry's published description, original website URL, fonts, technologies, palette, and screenshot indexes.
+- \`list_fonts\`: Find Arabic fonts used by Ilham references, with website counts and Ilham font page URLs.
+- \`get_font\`: Read a font's Ilham page description and the websites in Ilham that use it.
 - \`compare_references\`: Compare two or three references, their shared fonts, and optional first screenshots.
 - \`view_screenshot\`: Open one gallery screenshot as an image for visual inspection.
 

@@ -1,4 +1,4 @@
-import type { Category, Entry } from "./parse";
+import type { Category, Entry, Font } from "./parse";
 
 export function normalize(value: string) {
   return value.normalize("NFKD").toLowerCase().replace(/\p{Mark}|ـ/gu, "")
@@ -57,4 +57,21 @@ export function rank(entries: Entry[], query: string, category: Category | undef
     }] : [];
   }).sort((a, b) => Number(b.matchScope === "site") - Number(a.matchScope === "site") || b.score - a.score).slice(0, limit)
     .map(({ score: _score, ...entry }) => entry);
+}
+
+export function rankFonts(fonts: Font[], query: string, limit: number) {
+  const phrase = normalize(query);
+  const terms = [...new Set(phrase.split(" ").filter(Boolean))];
+  const byUse = (a: Font, b: Font) => b.websiteCount - a.websiteCount || a.name.localeCompare(b.name);
+  if (!terms.length) return [...fonts].sort(byUse).slice(0, limit);
+  return fonts.flatMap(font => {
+    const name = normalize(font.name);
+    const slug = normalize(font.slug.replace(/-/g, " "));
+    const matchedTerms = terms.filter(term => name.includes(term) || slug.includes(term));
+    if (!matchedTerms.length) return [];
+    const exact = name === phrase || slug === phrase;
+    const score = (exact ? 20 : 0) + matchedTerms.length * 4;
+    return [{ ...font, matchedTerms, score }];
+  }).sort((a, b) => b.score - a.score || byUse(a, b)).slice(0, limit)
+    .map(({ score: _score, ...font }) => font);
 }

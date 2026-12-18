@@ -19,6 +19,21 @@ export interface Entry {
   thumbnailUrl: string | null;
 }
 
+export interface Font {
+  slug: string;
+  name: string;
+  websiteCount: number;
+  ilhamUrl: string;
+}
+
+export interface FontWebsite {
+  slug: string;
+  name: string;
+  ilhamUrl: string;
+  categoryName: string | null;
+  thumbnailUrl: string | null;
+}
+
 export class SourceError extends Error {
   constructor(
     message: string,
@@ -46,7 +61,7 @@ export function screenshotUrl(value: string | undefined): string | null {
   return url.href;
 }
 
-function routeSlug(href: string | undefined, section: "category" | "websites") {
+function routeSlug(href: string | undefined, section: "category" | "websites" | "fonts") {
   const url = publicUrl(href);
   if (url?.origin !== origin || url.search || url.hash) return null;
   const [, prefix, slug, trailing] = url.pathname.split("/");
@@ -137,5 +152,52 @@ export function parseWebsite(html: string, slug: string) {
     sourceUrl: link && /^https:\/\//i.test(link) ? publicUrl(link)?.href ?? null : null,
     fonts: [...new Set(fonts)], technologies: technology ? [technology] : [],
     colors: [...new Set(colors)], screenshots,
+  };
+}
+
+export function parseFonts(html: string): Font[] {
+  const $ = load(html);
+  const fonts = new Map<string, Font>();
+  $("main a.pill[href]").each((_, element) => {
+    const pill = $(element);
+    const slug = routeSlug(pill.attr("href"), "fonts");
+    if (!slug || fonts.has(slug)) return;
+    const label = pill.clone();
+    const countText = label.find(".pill-count").text();
+    label.find(".pill-count").remove();
+    const name = label.text().trim();
+    if (!name) return;
+    const websiteCount = Number(countText.match(/\d+/)?.[0] ?? 0);
+    fonts.set(slug, { slug, name, websiteCount, ilhamUrl: `${origin}/fonts/${slug}/` });
+  });
+  if (!fonts.size) throw new SourceError("Ilham's font list markup changed or is unavailable.");
+  return [...fonts.values()];
+}
+
+export function parseFont(html: string, slug: string) {
+  const $ = load(html);
+  const heading = $("main h1").first().text().trim();
+  if (!heading) throw new SourceError("Ilham's font page markup changed or is unavailable.");
+  const marker = heading.indexOf("خط");
+  const name = (marker >= 0 ? heading.slice(marker + "خط".length) : heading).trim();
+
+  const websites = new Map<string, FontWebsite>();
+  $("main a.card[href]").each((_, element) => {
+    const card = $(element);
+    const websiteSlug = routeSlug(card.attr("href"), "websites");
+    const websiteName = card.find("h2").first().text().trim();
+    if (!websiteSlug || !websiteName || websites.has(websiteSlug)) return;
+    websites.set(websiteSlug, {
+      slug: websiteSlug, name: websiteName, ilhamUrl: `${origin}/websites/${websiteSlug}/`,
+      categoryName: card.find(".t-chip-label").first().text().trim() || null,
+      thumbnailUrl: screenshotUrl(card.find("img").first().attr("src")),
+    });
+  });
+
+  return {
+    slug, name, ilhamUrl: `${origin}/fonts/${slug}/`,
+    description: $('meta[name="description"]').attr("content")?.trim() || null,
+    websiteCount: websites.size,
+    websites: [...websites.values()],
   };
 }

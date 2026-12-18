@@ -21,6 +21,14 @@ it.runIf(process.env.ILHAM_LIVE === "1")("serves public Ilham data and screensho
     expect(recommendations.structuredContent).toMatchObject({ results: [{ category: { slug: "sas" } }, {}, {}] });
     const detail = await client.callTool({ name: "get_website", arguments: { slug: "nashra" } });
     expect(detail.structuredContent).toMatchObject({ website: { slug: "nashra", sourceUrl: expect.any(String), fonts: expect.any(Array), screenshots: expect.any(Array) } });
+    const fonts = await client.callTool({ name: "list_fonts", arguments: { query: "IBM Plex", limit: 3 } });
+    expect(fonts.structuredContent).toMatchObject({
+      fonts: expect.arrayContaining([expect.objectContaining({ slug: "ibm-plex-sans-arabic" })]),
+    });
+    const font = await client.callTool({ name: "get_font", arguments: { slug: "ibm-plex-sans-arabic" } });
+    expect(font.structuredContent).toMatchObject({
+      font: { slug: "ibm-plex-sans-arabic", websites: expect.arrayContaining([expect.any(Object)]) },
+    });
     const image = await client.callTool({ name: "view_screenshot", arguments: { slug: "nashra" } });
     expect(image.content).toEqual(expect.arrayContaining([expect.objectContaining({
       type: "image", mimeType: "image/webp", data: expect.stringMatching(/^UklGR/),
