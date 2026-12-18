@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { cdn, origin, parseCatalogue, parseWebsite, screenshotUrl } from "../src/parse";
-import { rank } from "../src/search";
+import { cdn, origin, parseCatalogue, parseFont, parseFonts, parseWebsite, screenshotUrl } from "../src/parse";
+import { rank, rankFonts } from "../src/search";
 import { createSource, readBounded } from "../src/source";
-import { detail, home } from "./fixtures";
+import { detail, fontDetail, fontHome, home } from "./fixtures";
 
 const shotUrl = `${cdn}/screenshots/sample.webp`;
 const target = `${origin}/screenshots/sample.webp`;
@@ -17,6 +17,8 @@ function fakeFetch(assets: Record<string, () => Response> = {}) {
     [`${cdn}/robots.txt`]: () => Response.redirect(`${origin}/robots.txt`, 308),
     [`${origin}/`]: () => new Response(home),
     [`${origin}/websites/sample-invoice/`]: () => new Response(detail),
+    [`${origin}/fonts/`]: () => new Response(fontHome),
+    [`${origin}/fonts/sample-sans/`]: () => new Response(fontDetail),
     [shotUrl]: () => Response.redirect(target, 308),
     [target]: () => new Response(webp, { headers: { "Content-Type": "image/webp" } }),
     ...assets,
@@ -53,8 +55,26 @@ describe("bounded upstream access", () => {
     const source = createSource(fetcher, 0);
     await Promise.all([source.catalogue(), source.catalogue()]);
     expect(fetcher.mock.calls.filter(([url]) => url === `${origin}/`)).toHaveLength(1);
-    await expect(source.screenshot("sample-invoice", 0)).resolves.toMatchObject({ mimeType: "image/webp", bytes: webp });
+    await expect(source.screenshot("sample-invoice", 0)).resolves.toMatchObject({
+      mimeType: "image/webp", bytes: webp, pageUrl: `${origin}/websites/sample-invoice/`,
+    });
     expect(fetcher.mock.calls.every(([, options]) => options?.redirect === "manual")).toBe(true);
+  });
+
+  it("loads and caches the font index and font pages", async () => {
+    const fetcher = fakeFetch();
+    const source = createSource(fetcher, 0);
+    await Promise.all([source.fonts(), source.fonts()]);
+    expect(fetcher.mock.calls.filter(([url]) => url === `${origin}/fonts/`)).toHaveLength(1);
+    await expect(source.fonts()).resolves.toEqual([
+      { slug: "sample-sans", name: "Sample Sans", websiteCount: 12, ilhamUrl: `${origin}/fonts/sample-sans/` },
+      { slug: "arabic-serif", name: "Arabic Serif", websiteCount: 3, ilhamUrl: `${origin}/fonts/arabic-serif/` },
+    ]);
+    await expect(source.font("sample-sans")).resolves.toMatchObject({
+      name: "Sample Sans", description: "مواقع تستخدم خط Sample Sans", websiteCount: 1,
+      websites: [{ slug: "sample-invoice", name: "فَاتورة", categoryName: "تطبيقات ويب", ilhamUrl: `${origin}/websites/sample-invoice/` }],
+    });
+    await expect(source.font("../fonts")).rejects.toThrow(/slug/);
   });
 
   it("does not follow unexpected redirects or allow arbitrary slugs", async () => {
@@ -101,4 +121,17 @@ it("ranks verified bilingual topics above shared category aliases", () => {
   expect(rank([generic], "invoicing dashboard", undefined, 1)[0]).toMatchObject({
     matchedTerms: ["dashboard"], matchScope: "category",
   });
+});
+
+it("extracts font lists and ranks fonts by relevance and website count", () => {
+  const fonts = parseFonts(fontHome);
+  expect(fonts[0]).toEqual({ slug: "sample-sans", name: "Sample Sans", websiteCount: 12, ilhamUrl: `${origin}/fonts/sample-sans/` });
+  expect(parseFont(fontDetail, "sample-sans")).toMatchObject({
+    name: "Sample Sans", websiteCount: 1,
+    websites: [{ slug: "sample-invoice", categoryName: "تطبيقات ويب" }],
+  });
+  expect(() => parseFonts("<main>Unavailable</main>")).toThrow(/markup/);
+  expect(() => parseFont("<main></main>", "sample-sans")).toThrow(/markup/);
+  expect(rankFonts(fonts, "", 2).map(font => font.slug)).toEqual(["sample-sans", "arabic-serif"]);
+  expect(rankFonts(fonts, "arabic serif", 2)[0]?.slug).toBe("arabic-serif");
 });

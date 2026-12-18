@@ -1,6 +1,6 @@
 import { imageSize } from "image-size";
 import robotsParser from "robots-parser";
-import { cdn, origin, parseCatalogue, parseWebsite, screenshotUrl, slugPattern, SourceError } from "./parse";
+import { cdn, origin, parseCatalogue, parseFont, parseFonts, parseWebsite, screenshotUrl, slugPattern, SourceError } from "./parse";
 
 const agent = "ilham-mcp/0.1";
 const metadataTtl = 30 * 60_000;
@@ -62,6 +62,8 @@ export function createSource(fetcher: typeof fetch = (input, init) => fetch(inpu
   const cachedRobots = memo<ReturnType<typeof robotsParser> | null>(metadataTtl, 2);
   const cachedIndex = memo<ReturnType<typeof parseCatalogue>>(metadataTtl, 1);
   const cachedWebsite = memo<ReturnType<typeof parseWebsite>>(metadataTtl, 128);
+  const cachedFonts = memo<ReturnType<typeof parseFonts>>(metadataTtl, 1);
+  const cachedFont = memo<ReturnType<typeof parseFont>>(metadataTtl, 128);
   let nextFetch = 0;
   let blockedUntil = 0;
   let crawlDelay = interval;
@@ -157,6 +159,15 @@ export function createSource(fetcher: typeof fetch = (input, init) => fetch(inpu
     return cachedWebsite(slug, async () => parseWebsite(await html(`/websites/${slug}/`), slug));
   }
 
+  async function fonts() {
+    return cachedFonts("fonts", async () => parseFonts(await html("/fonts/")));
+  }
+
+  async function font(slug: string) {
+    if (!slugPattern.test(slug)) throw new SourceError("Use a valid Ilham font slug.");
+    return cachedFont(slug, async () => parseFont(await html(`/fonts/${slug}/`), slug));
+  }
+
   async function screenshot(slug: string, index: number) {
     const entry = await website(slug);
     const shot = entry.screenshots.find(item => item.index === index);
@@ -192,11 +203,11 @@ export function createSource(fetcher: typeof fetch = (input, init) => fetch(inpu
         size.height > 6000 || size.width * size.height > 12_000_000) {
       throw new SourceError("The screenshot format or dimensions exceed the supported limits.");
     }
-    return { shot, bytes, mimeType, width: size.width, height: size.height };
+    return { shot, bytes, mimeType, width: size.width, height: size.height, pageUrl: entry.ilhamUrl };
   }
 
   return {
     catalogue: () => cachedIndex("home", async () => parseCatalogue(await html("/"))),
-    website, screenshot,
+    website, screenshot, fonts, font,
   };
 }

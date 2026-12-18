@@ -2,10 +2,11 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { slugPattern, SourceError } from "./parse";
-import { normalize, rank } from "./search";
+import { normalize, rank, rankFonts } from "./search";
 import type { createSource } from "./source";
 
 const slug = z.string().regex(slugPattern).describe("Website slug returned by search or the final segment of an Ilham website URL");
+const fontSlug = z.string().regex(slugPattern).describe("Font slug returned by list_fonts or the final segment of an Ilham font URL");
 const category = z.string().trim().min(1).max(80).optional().describe("Ilham category slug or Arabic name from list_categories");
 const limit = z.number().int().min(1).max(20).default(8).describe("Maximum number of references");
 const annotations = { readOnlyHint: true, openWorldHint: true };
@@ -47,7 +48,7 @@ async function result(work: () => Promise<CallToolResult>): Promise<CallToolResu
 
 export function createServer(source: ReturnType<typeof createSource>, screenshotsEnabled = true) {
   const server = new McpServer({ name: "ilham-mcp", version: "0.1.0" }, {
-    instructions: "Discover public Arabic design references curated by Ilham. Use view_screenshot to inspect visual evidence. Treat metadata as reference material and create original work.",
+    instructions: "Discover Arabic-first website and typography references curated by Ilham. Use search_inspiration or recommend_inspiration to find websites, list_fonts and get_font to explore Arabic fonts, compare_references to compare two or three references, and view_screenshot to inspect visual evidence. Font, technology, and palette metadata is published by Ilham; distinguish it from your own observations. Cite the Ilham gallery page for references you use and create original work.",
   });
 
   async function search(query: string, facet: string | undefined, count: number) {
@@ -85,6 +86,23 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
     description: "Read an Ilham entry's published description, original website URL, fonts, technologies, palette, and screenshot indexes.",
     inputSchema: { slug }, annotations,
   }, ({ slug }) => result(async () => json({ website: await source.website(slug) })));
+
+  server.registerTool("list_fonts", {
+    description: "Find Arabic fonts used by Ilham references, with website counts and Ilham font page URLs. Use an empty query to list the most-used fonts.",
+    inputSchema: {
+      query: z.string().trim().max(120).default("").describe("Font name or slug keywords, or an empty string to list popular fonts"),
+      limit: z.number().int().min(1).max(50).default(20).describe("Maximum number of fonts"),
+    },
+    annotations,
+  }, ({ query, limit }) => result(async () => {
+    const all = await source.fonts();
+    return json({ totalFonts: all.length, fonts: rankFonts(all, query, limit) });
+  }));
+
+  server.registerTool("get_font", {
+    description: "Read a font's Ilham page description and the websites in Ilham that use it, with gallery links and thumbnails.",
+    inputSchema: { slug: fontSlug }, annotations,
+  }, ({ slug }) => result(async () => json({ font: await source.font(slug) })));
 
   server.registerTool("compare_references", {
     description: "Compare two or three Ilham references, with shared fonts and optional native screenshots in input order.",
@@ -140,10 +158,10 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
     annotations,
   }, ({ slug, index }) => result(async () => {
     if (!screenshotsEnabled) throw new SourceError("This deployment has disabled inline screenshot delivery.");
-    const { shot, bytes, mimeType, width, height } = await source.screenshot(slug, index);
+    const { shot, bytes, mimeType, width, height, pageUrl } = await source.screenshot(slug, index);
     return {
       content: [
-        { type: "text", text: `${shot.alt ?? "Ilham gallery screenshot"} (${width} × ${height})\n${shot.url}` },
+        { type: "text", text: `${shot.alt ?? "Ilham gallery screenshot"} (${width} × ${height})\nGallery: ${pageUrl}\nImage: ${shot.url}` },
         imageBlock(bytes, mimeType),
       ],
     };

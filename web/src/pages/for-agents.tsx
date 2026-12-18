@@ -67,6 +67,7 @@ export function ForAgentsPage() {
         <ol className="agent-steps">
           <li><div><strong>Start with categories when you need filters.</strong> Call <code>list_categories</code> to get current Arabic names and stable slugs.</div></li>
           <li><div><strong>Find candidates.</strong> Use <code>recommend_inspiration</code> with concrete industry and audience keywords from the brief, or <code>search_inspiration</code> for a name, category, or short query. Search is lexical, so prefer specific terms and use an empty query with a category to browse.</div></li>
+          <li><div><strong>Explore fonts when typography matters.</strong> Call <code>list_fonts</code> with a name or short query, then <code>get_font</code> to see the Ilham font page and the websites that use it.</div></li>
           <li><div><strong>Read the metadata.</strong> Call <code>get_website</code> for the published description, original website URL, fonts, technologies, palette, and screenshot indexes.</div></li>
           <li><div><strong>Inspect visual evidence.</strong> Call <code>view_screenshot</code> before describing layout or typography from a screenshot. Base observations only on images you actually opened.</div></li>
           <li><div><strong>Compare when choosing a direction.</strong> Call <code>compare_references</code> with two or three slugs to see shared fonts and optional previews under the image budget.</div></li>
