@@ -135,6 +135,7 @@ export function ForAgentsPage() {
           <a href="/"><div><strong>Arabic guide</strong><span>Primary setup and examples</span></div><ArrowUpLeft size={16} aria-hidden="true" /></a>
           <a href="/glossary"><div><strong>Design glossary</strong><span>Arabic and English terms with RTL notes</span></div><ArrowUpLeft size={16} aria-hidden="true" /></a>
           <a href="/rtl-guide"><div><strong>RTL guide</strong><span>Practical checks for Arabic interfaces</span></div><ArrowUpLeft size={16} aria-hidden="true" /></a>
+          <a href="/tools"><div><strong>Tool reference</strong><span>All ten tools with Arabic docs and examples</span></div><ArrowUpLeft size={16} aria-hidden="true" /></a>
           <a href="/about"><div><strong>About and methodology</strong><span>Data sources, selection, and limits</span></div><ArrowUpLeft size={16} aria-hidden="true" /></a>
         </div>
       </section>
