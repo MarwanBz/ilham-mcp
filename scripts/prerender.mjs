@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as cheerio from "cheerio";
-import { render } from "../dist/server/entry-server.js";
+import { glossary, render, toolDocs } from "../dist/server/entry-server.js";
 
 const site = new URL(process.env.SITE_URL ?? "https://ilham-mcp.vercel.app").origin;
 const mcpEndpoint = new URL(process.env.MCP_ENDPOINT ?? "https://ilham-mcp.kaka-mer1998.workers.dev/mcp").href;
@@ -154,6 +154,41 @@ function structuredData(page) {
     inLanguage: page.lang,
     isPartOf: { ...website, description: "Arabic-first design references for coding agents" },
     about: software,
+    breadcrumb: {
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Ilham MCP", item: `${site}/` },
+        { "@type": "ListItem", position: 2, name: page.title, item: url },
+      ],
+    },
+    ...(page.path === "/glossary" && {
+      mainEntity: {
+        "@type": "DefinedTermSet",
+        "@id": `${url}#terms`,
+        name: "مصطلحات تصميم الويب وRTL",
+        inLanguage: ["ar", "en"],
+        hasDefinedTerm: glossary.map(term => ({
+          "@type": "DefinedTerm",
+          name: term.ar,
+          alternateName: term.en,
+          description: term.definitionAr,
+          inDefinedTermSet: `${url}#terms`,
+        })),
+      },
+    }),
+    ...(page.path === "/tools" && {
+      mainEntity: {
+        "@type": "ItemList",
+        name: "Ilham MCP tools",
+        numberOfItems: toolDocs.length,
+        itemListElement: toolDocs.map((tool, index) => ({
+          "@type": "ListItem",
+          position: index + 1,
+          name: tool.name,
+          description: tool.summaryEn,
+        })),
+      },
+    }),
   };
 }
 
@@ -232,6 +267,7 @@ Use it when a user is designing an Arabic website or an RTL interface and needs 
 - [About and methodology](${site}/about): Data sources, lexical selection, independence, attribution, and honest limits.
 - [Tool reference](${site}/tools): All ten MCP tools with Arabic documentation and request examples.
 - [Worked examples](${site}/examples): Three Arabic briefs for real estate, retail, and agency sites with prompts, starting references, and agent questions.
+- [Full text](${site}/llms-full.txt): Every page below in a single Markdown file.
 - Every page above also has a Markdown copy: append \`.md\` to the path (the home page is \`${site}/index.md\`).
 - [MCP server card](${site}/.well-known/mcp/server-card.json): Machine-readable endpoint, transport, and tool summary.
 - MCP endpoint: ${mcpEndpoint} (Streamable HTTP, stateless POST). No account or API key is required.
@@ -270,6 +306,9 @@ const serverCard = {
 };
 await mkdir(join(webDir, ".well-known/mcp"), { recursive: true });
 await writeFile(join(webDir, ".well-known/mcp/server-card.json"), `${JSON.stringify(serverCard, null, 2)}\n`);
+// One-file copy of every page for agents that want the whole site in a single fetch.
+const fullPages = await Promise.all(pages.map(page => readFile(join(webDir, markdownPath(page).slice(1)), "utf8")));
+await writeFile(join(webDir, "llms-full.txt"), `${llms}\n---\n\n${fullPages.join("\n---\n\n")}`);
 await writeFile(join(webDir, "sitemap.xml"), sitemap);
 await writeFile(join(webDir, "robots.txt"), robots);
 await writeFile(join(webDir, "llms.txt"), llms);
