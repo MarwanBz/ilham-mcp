@@ -23,6 +23,14 @@ const pages = [
     title: "For AI agents — Ilham MCP",
     description: "How AI coding agents can use Ilham MCP for Arabic-first website design, RTL, and typography references: workflow, citation guidance, limits, and endpoint.",
   },
+  {
+    path: "/glossary",
+    file: "glossary.html",
+    lang: "ar",
+    dir: "rtl",
+    title: "مصطلحات تصميم الويب وRTL بالعربية والإنجليزية — Ilham MCP",
+    description: "قاموس عربي وإنجليزي مختصر لمصطلحات التصميم واتجاه RTL: التخطيط، الخطوط، النصوص المختلطة، والمكوّنات، مع ملاحظات عملية لكل مصطلح.",
+  },
 ];
 
 const escapeHtml = value => value.replace(/[&<>"]/g, character => (
@@ -58,6 +66,9 @@ function structuredData(page) {
       "Recommend references from a project brief",
       "Compare up to three references and shared fonts",
       "Read published fonts and technologies",
+      "Find Arabic fonts used in references",
+      "Look up bilingual Arabic and English design vocabulary",
+      "Get practical RTL guidance for Arabic interfaces",
       "Inspect gallery screenshots",
     ],
   };
@@ -145,6 +156,7 @@ Use it when a user is designing an Arabic website or an RTL interface and needs 
 
 - [Agent briefing](${site}/for-agents): When to use Ilham MCP, a recommended tool workflow, citation guidance, and honest limits.
 - [Arabic setup guide](${site}/): Install the remote MCP server in Codex, Claude Code, Cursor, OpenCode, or Antigravity, and copy a bilingual example prompt.
+- [Arabic design glossary](${site}/glossary): Arabic and English web and RTL design terms with definitions and usage notes.
 - MCP endpoint: ${mcpEndpoint} (Streamable HTTP, stateless POST). No account or API key is required.
 
 ## Tools

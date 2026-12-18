@@ -135,6 +135,28 @@ nav a:hover, figcaption a:hover, .site-footer p a:hover { text-decoration: under
 .agent-links a > div { display: grid; gap: 2px; }
 .agent-links span { color: var(--muted); font-size: 13px; }
 
+.reference-page { padding-block: 48px 56px; }
+.reference-hero { padding-bottom: 30px; border-bottom: 1px solid var(--line); }
+.reference-page .product-label { letter-spacing: 0; text-transform: none; }
+.reference-hero h1 { font-size: clamp(38px, 5vw, 60px); line-height: 1.22; font-weight: 700; margin-block: 0 16px; }
+.reference-hero .intro { max-width: 700px; margin-bottom: 24px; }
+.reference-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.reference-toc { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 24px; }
+.reference-toc a { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: 14px; font-weight: 500; transition: background .15s ease; }
+.reference-toc a:hover { background: var(--hover); }
+.reference-toc span { color: var(--muted); font-size: 12px; }
+.reference-page .section-heading h2 { letter-spacing: 0; line-height: 1.3; }
+.reference-page code { font-size: .9em; }
+.glossary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.glossary-card { display: grid; gap: 8px; align-content: start; padding: 16px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+.glossary-title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.glossary-title h3 { font-size: 20px; font-weight: 700; line-height: 1.45; }
+.glossary-title span { color: var(--muted); font-size: 14px; }
+.glossary-card > p { color: var(--muted); font-size: 15px; line-height: 1.75; }
+.glossary-card > p[lang="en"] { font-size: 14px; line-height: 1.6; }
+.glossary-card > .glossary-note { padding-top: 8px; border-top: 1px solid var(--line); color: var(--ink); }
+.glossary-note strong { color: var(--muted); font-weight: 600; }
+
 @media (max-width: 760px) {
   .shell { width: calc(100% - 32px); }
   .hero { grid-template-columns: minmax(0, 1fr); gap: 22px; padding-block: 33px; }
@@ -150,5 +172,8 @@ nav a:hover, figcaption a:hover, .site-footer p a:hover { text-decoration: under
   .agent-page { padding-block: 30px 40px; }
   .agent-hero { grid-template-columns: minmax(0, 1fr); gap: 26px; }
   .agent-links { grid-template-columns: 1fr; }
+  .reference-page { padding-block: 30px 40px; }
+  .reference-hero h1 { font-size: clamp(34px, 8vw, 48px); line-height: 1.28; }
+  .glossary-grid { grid-template-columns: 1fr; }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .theme-toggle svg, .agent-links a { transition: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .theme-toggle svg, .agent-links a, .reference-toc a { transition: none; } }

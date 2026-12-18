@@ -1,7 +1,6 @@
 import { DirectionProvider } from "@radix-ui/react-direction";
 import { createRoot, hydrateRoot } from "react-dom/client";
-import { App } from "./app";
-import { ForAgentsPage } from "./pages/for-agents";
+import { resolveRoute } from "./routes";
 
 function currentPath() {
   return window.location.pathname
@@ -10,10 +9,10 @@ function currentPath() {
     .replace(/\/+$/, "") || "/";
 }
 
-const path = currentPath();
-const arabic = path !== "/for-agents";
+const route = resolveRoute(currentPath());
+const Page = route.component;
 const container = document.getElementById("root")!;
-const app = <DirectionProvider dir={arabic ? "rtl" : "ltr"}>{arabic ? <App /> : <ForAgentsPage />}</DirectionProvider>;
+const app = <DirectionProvider dir={route.dir}><Page /></DirectionProvider>;
 
 if (container.hasChildNodes()) hydrateRoot(container, app);
 else createRoot(container).render(app);
