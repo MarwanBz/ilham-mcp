@@ -39,6 +39,15 @@ const pages = [
     title: "دليل RTL لواجهات الويب العربية — Ilham MCP",
     description: "دليل عملي لبناء واجهات عربية من اليمين إلى اليسار: اتجاه المستند، التخطيط، الخط العربي، النص المختلط، الأيقونات، النماذج، والاختبار.",
   },
+  {
+    path: "/about",
+    file: "about.html",
+    lang: "ar",
+    dir: "rtl",
+    title: "عن Ilham MCP: المصادر والمنهجية والحدود",
+    description: "تعرّف على Ilham MCP: مصادر بيانات إلهام المنشورة، أدلة المصطلحات وRTL الأصلية، منطق اختيار النتائج، الاستقلالية، والحدود والاستشهاد.",
+    schemaType: "AboutPage",
+  },
 ];
 
 const escapeHtml = value => value.replace(/[&<>"]/g, character => (
@@ -91,7 +100,7 @@ function structuredData(page) {
   }
   return {
     "@context": "https://schema.org",
-    "@type": "WebPage",
+    "@type": page.schemaType ?? "WebPage",
     "@id": `${url}#webpage`,
     url,
     name: page.title,
@@ -166,6 +175,7 @@ Use it when a user is designing an Arabic website or an RTL interface and needs 
 - [Arabic setup guide](${site}/): Install the remote MCP server in Codex, Claude Code, Cursor, OpenCode, or Antigravity, and copy a bilingual example prompt.
 - [Arabic design glossary](${site}/glossary): Arabic and English web and RTL design terms with definitions and usage notes.
 - [Arabic RTL guide](${site}/rtl-guide): Practical guidance for document direction, layout, typography, mixed text, icons, forms, and testing.
+- [About and methodology](${site}/about): Data sources, lexical selection, independence, attribution, and honest limits.
 - MCP endpoint: ${mcpEndpoint} (Streamable HTTP, stateless POST). No account or API key is required.
 
 ## Tools
