@@ -1,22 +1,18 @@
 # Ilham MCP
 
-An independent, unofficial MCP server for exploring Arabic-first website designs curated by [Ilham](https://ilham.io/). Search the catalogue, read published typography and technology metadata, and send gallery screenshots to a vision-capable MCP client.
-
-## Run or deploy
-
-Use Node.js 24 and pnpm 11.25.0.
-
-```sh
-pnpm install --frozen-lockfile
-pnpm typecheck
-pnpm test
-pnpm build
-pnpm dev
-```
-
-The local Streamable HTTP endpoint is `http://localhost:8787/mcp`. To use it remotely, sign in to Cloudflare with `pnpm exec wrangler login`, then run `pnpm deploy`. Append `/mcp` to the deployed Worker URL that Wrangler prints. Set `SITE_URL` to the canonical public origin when building; it defaults to `https://ilham-mcp.vercel.app` and drives canonical links, `robots.txt`, `sitemap.xml`, and `llms.txt`. Set `MCP_ENDPOINT` if the server lives on another origin; it defaults to `https://ilham-mcp.kaka-mer1998.workers.dev/mcp`. The default Worker is public and has a Cloudflare rate-limit binding. Use `SCREENSHOTS_ENABLED = "false"` in the Wrangler variables to disable inline screenshots for a deployment.
+An independent, unofficial MCP server for exploring Arabic-first website designs curated by [Ilham](https://ilham.io/). Ten read-only tools cover catalogue search, published typography and technology metadata, original bilingual design vocabulary, practical RTL guidance, side-by-side comparison, and inline visual evidence for a vision-capable MCP client.
 
 ## Connect an agent
+
+### Let your agent set it up
+
+Paste this prompt into the agent you already have open — it registers the server in your client's MCP config itself:
+
+```text
+Add the Ilham MCP server to my setup. It is a free, hosted, no-auth Streamable HTTP endpoint at https://ilham-mcp.kaka-mer1998.workers.dev/mcp, and it should be registered under the name "ilham" in whatever MCP config my client uses. If an MCP config already exists, merge ilham into it without removing anything. When you are done, reload the servers and call the list_categories tool, then report the first category back to me so I know it connected.
+```
+
+The per-client commands below are the manual equivalent.
 
 Use the local URL for a client on the same machine, or replace it with your Worker endpoint.
 
@@ -56,22 +52,40 @@ Copy the entire [ilham-inspiration](skills/ilham-inspiration/) directory into th
 
 Example agent request → “Use Ilham to find three Arabic SaaS references for an invoicing landing page. Inspect the screenshots, compare the Arabic type hierarchy and RTL reading order, and draft an original design direction.”
 
-## Tool examples
+## Tools
 
-The request arguments are shown below. Text tools return a JSON text block and the same object in `structuredContent`. The sample output is abbreviated and live results may change.
+All tools are read-only. Text tools return a JSON text block and the same object in `structuredContent`. Failures return `{ "error": { "code", "message", "retryAfterSeconds" } }` with `isError: true` and stable codes: `UNKNOWN_CATEGORY`, `NOT_FOUND`, `SCREENSHOT_NOT_FOUND`, `QUEUE_BUSY`, `UPSTREAM_BACKOFF`, `UPSTREAM_UNREACHABLE`, and the generic `SOURCE_ERROR` when Ilham's markup changes. Retryable errors carry `retryAfterSeconds`, which honors Ilham's `Retry-After` header with a 60-second floor.
 
-| Tool | Example arguments | Response |
-| --- | --- | --- |
-| `list_categories` | `{}` | `categories` with `slug`, Arabic `name`, and `url` |
-| `search_inspiration` | `{"query":"نشرة","limit":1}` | `results` with website slugs, titles, categories, thumbnail URLs, and matched terms |
-| `get_website` | `{"slug":"nashra"}` | `website` with description, source URL, fonts, technologies, palette, and screenshot indexes |
-| `view_screenshot` | `{"slug":"nashra","index":0}` | Text attribution and one base64-encoded native MCP image block |
-| `recommend_inspiration` | `{"description":"Arabic invoicing dashboard","category":"sas","limit":3}` | Ranked `results` with `matchedTerms` explaining each lexical match |
-| `list_fonts` | `{"query":"plex","limit":3}` | Fonts with stable slugs, website counts, and Ilham font page URLs, sorted by relevance and use |
-| `get_font` | `{"slug":"ibm-plex-sans-arabic"}` | Font page description and the websites that use it, with gallery links and thumbnails |
-| `lookup_design_term` | `{"query":"bidi"}` | Bilingual design terms with category, Arabic and English definitions, RTL notes, and matched terms |
-| `get_rtl_guidance` | `{"topic":"bidi"}` | Original RTL guidance topics with bilingual rules, or all topics when omitted |
-| `compare_references` | `{"slugs":["nashra","bynh"],"includeImages":true}` | Site metadata, shared fonts, per-item issues, and optional native gallery previews |
+| Tool | What it does |
+| --- | --- |
+| `list_categories` | Every Ilham website category with its stable slug, Arabic name, and page URL. Call it first to discover browse facets; `category` arguments on other tools accept the slug or the Arabic name. |
+| `search_inspiration` | Find websites by title, slug, category keyword, or a verified editorial topic; an empty `query` browses the whole catalogue. `category` filters to one slug or Arabic name (unknown values fail with `UNKNOWN_CATEGORY`); `limit` is 1–20, default 8. Each result is a full entry with `matchedTerms` and `matchScope` — `site` for title, slug, or topic hits, `category` for broader category-only suggestions, `browse` for empty queries — and site-level matches always sort ahead of category-level ones, so you can tell a targeted hit from a broad suggestion. |
+| `recommend_inspiration` | One-call shortlist from a project brief, using the same ranker as `search_inspiration`, so concrete industry and audience keywords work best. `description` takes 1–1200 characters; `category` and `limit` behave as in search. When nothing matches lexically, the response adds a `note` pointing to a specific industry keyword or category browsing — results are leads to inspect, not a verified fit. |
+| `get_website` | Published metadata for one entry: description, the original `sourceUrl`, fonts, technologies, palette, and ordered screenshots with `index`, `url`, and Arabic `alt` text. Missing metadata appears as empty arrays or nulls. |
+| `list_fonts` | Arabic fonts across the catalogue with `websiteCount` and Ilham font page URLs, most-used first when `query` is empty. Keyword matches rank exact name or slug hits first, then by use. `query` takes up to 120 characters; `limit` is 1–50, default 20. |
+| `get_font` | One font's Ilham page description plus every website that uses it, with gallery links and thumbnails. Build a type shortlist here, then verify licensing, language coverage, and rendering with your own content separately. |
+| `lookup_design_term` | Original Ilham MCP bilingual design vocabulary: Arabic and English terms with category, definitions, RTL usage notes, and aliases. `query` matches labels and definitions, or an empty query browses; `category` filters by `layout`, `typography`, `rtl`, or `interface`; `limit` is 1–50, default 10. Responses carry `origin: "Ilham MCP"` — this guidance is original to this project, separate from Ilham's published catalogue metadata. |
+| `get_rtl_guidance` | Practical RTL guidance topics with bilingual rules: `document`, `layout`, `typography`, `bidi`, `icons`, `forms`, and `testing`. Omit `topic` to return everything. Also original Ilham MCP guidance with `origin: "Ilham MCP"`. |
+| `compare_references` | Compare two or three distinct slugs in input order: each site's metadata, `sharedFonts` (the font labels published for every compared site), `previews` mapping each slug to its inline image position and gallery URL, and per-slug `issues` with a `stage` (`detail` or `image`) plus the error code, so a partial comparison still returns everything that succeeded. `includeImages: true` inlines the first gallery screenshot per reference within a 2 MiB raw image budget. The call is marked `isError` only when fewer than two sites resolved. |
+| `view_screenshot` | One published gallery screenshot as a native MCP image block, preceded by attribution text with the Arabic alt text, pixel dimensions, the Ilham gallery page URL, and the published image URL. `index` is the zero-based gallery position from `get_website` (0–100, default 0). Returns JPEG, PNG, or WebP up to 1 MiB, 6,000 pixels per side, and 12 megapixels; base64 adds roughly one-third to the response size. Disabled when the operator sets `SCREENSHOTS_ENABLED = "false"`. Rendering the image requires a client whose model supports the format. |
+
+### Which tool when
+
+| You want | Use |
+| --- | --- |
+| Browse what the catalogue covers | `list_categories`, then `search_inspiration` with an empty query and a category |
+| References for a project brief | `recommend_inspiration` |
+| Search by a name or keyword | `search_inspiration` |
+| One site's fonts, technology, palette, and screenshots | `get_website` |
+| An Arabic type shortlist | `list_fonts`, then `get_font` |
+| A precise Arabic or English design term | `lookup_design_term` |
+| RTL implementation checks | `get_rtl_guidance` |
+| Side-by-side evidence for two or three sites | `compare_references` with `includeImages: true` |
+| Visual inspection of one screenshot | `view_screenshot` |
+
+### Worked examples
+
+The sample output is abbreviated and live results may change.
 
 Example `search_inspiration` result excerpt:
 
@@ -82,7 +96,8 @@ Example `search_inspiration` result excerpt:
       "slug": "nashra",
       "name": "نشرة",
       "ilhamUrl": "https://ilham.io/websites/nashra/",
-      "matchedTerms": ["نشره"]
+      "matchedTerms": ["نشره"],
+      "matchScope": "site"
     }
   ]
 }
@@ -110,6 +125,20 @@ Example `get_website` result excerpt:
 
 For `view_screenshot`, look for an item with `type: "image"`, for example `mimeType: "image/webp"` and a base64 `data` field. Visual access depends on the client's supported image formats and model. The accompanying text contains the Ilham gallery URL and published screenshot URL.
 
+## Run or deploy
+
+Use Node.js 24 and pnpm 11.25.0.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm dev
+```
+
+The local Streamable HTTP endpoint is `http://localhost:8787/mcp`. To use it remotely, sign in to Cloudflare with `pnpm exec wrangler login`, then run `pnpm deploy`. Append `/mcp` to the deployed Worker URL that Wrangler prints. Set `SITE_URL` to the canonical public origin when building; it defaults to `https://ilham-mcp.vercel.app` and drives canonical links, `robots.txt`, `sitemap.xml`, and `llms.txt`. Set `MCP_ENDPOINT` if the server lives on another origin; it defaults to `https://ilham-mcp.kaka-mer1998.workers.dev/mcp`. The default Worker is public and has a Cloudflare rate-limit binding. Use `SCREENSHOTS_ENABLED = "false"` in the Wrangler variables to disable inline screenshots for a deployment.
+
 ## Architecture and limits
 
 - [worker.ts](src/worker.ts) exposes a stateless Streamable HTTP MCP endpoint. It validates browser origins, accepts POST requests up to 16 KiB, and uses Cloudflare's per-IP rate limiting (60 requests per 60 seconds per Cloudflare location).
@@ -134,6 +163,8 @@ In the Codex workspace, direct public HTTP and the Node live MCP test worked wit
 ## License and attribution
 
 The original project code and documentation are [MIT licensed](LICENSE). Ilham's catalogue, screenshots, fonts, trademarks, and featured websites remain subject to their respective owners' rights. Use the references for research and create original work. Review applicable site terms and permissions before operating a public instance.
+
+Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for setup, ground rules, and conventions.
 
 ## Ilham MCP installation website
 

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowDown, ArrowUpLeft, Server, Terminal } from "lucide-react";
+import { ArrowDown, ArrowUpLeft, Bot, Server, Terminal } from "lucide-react";
 import { Tabs } from "radix-ui";
 import "@fontsource/ibm-plex-sans-arabic/400.css";
 import "@fontsource/ibm-plex-sans-arabic/500.css";
@@ -12,10 +12,11 @@ import { TiltedCard } from "./components/tilted-card";
 import { mcpEndpoint } from "./config";
 import "./style.css";
 
-const clients = [
+const clients: Array<{ id: string; name: string; guide: string; code: string; deeplink?: string }> = [
   { id: "codex", name: "Codex", guide: "انسخ الأمر في الطرفية، وبعدها افتح جلسة جديدة في Codex.", code: `codex mcp add ilham --url ${mcpEndpoint}` },
   { id: "claude", name: "Claude Code", guide: "شغّل الأمر من مجلد المشروع في الطرفية. بعدها اكتب ‎/mcp‎ في Claude Code وتأكد إن الخادم متصل.", code: `claude mcp add --transport http ilham ${mcpEndpoint}` },
-  { id: "cursor", name: "Cursor", guide: "أضف هذا الإعداد إلى ‎.cursor/mcp.json‎ داخل مشروعك. إذا كان الملف فيه إعدادات ثانية، أضف Ilham معها.", code: JSON.stringify({ mcpServers: { ilham: { url: mcpEndpoint } } }, null, 2) },
+  { id: "cursor", name: "Cursor", guide: "أضف هذا الإعداد إلى ‎.cursor/mcp.json‎ داخل مشروعك. إذا كان الملف فيه إعدادات ثانية، أضف Ilham معها.", code: JSON.stringify({ mcpServers: { ilham: { url: mcpEndpoint } } }, null, 2),
+    deeplink: `cursor://anysphere.cursor-deeplink/mcp/install?name=ilham&config=${encodeURIComponent(btoa(JSON.stringify({ url: mcpEndpoint })))}` },
   { id: "opencode", name: "OpenCode", guide: "أضف الإعداد إلى ‎opencode.json‎ داخل مشروعك، ثم أعد تشغيل OpenCode.", code: JSON.stringify({ mcp: { ilham: { type: "remote", url: mcpEndpoint, enabled: true, oauth: false } } }, null, 2) },
   { id: "antigravity", name: "Antigravity", guide: "افتح Manage MCP Servers، ثم View raw config. أضف إعداد ilham داخل mcpServers واحفظ الملف.", code: JSON.stringify({ mcpServers: { ilham: { serverUrl: mcpEndpoint } } }, null, 2) },
 ];
@@ -43,6 +44,10 @@ function Wiring({ branches, reverse = false }: { branches: number; reverse?: boo
 export function App() {
   const [category, setCategory] = useState(categories[0]);
   const [promptLang, setPromptLang] = useState<"ar" | "en">("ar");
+  const [installLang, setInstallLang] = useState<"ar" | "en">("ar");
+  const agentInstallPrompt = installLang === "ar"
+    ? `أضف خادم MCP باسم ilham إلى إعدادات العميل اللي تستخدمه. الخادم يعمل عن بُعد عبر Streamable HTTP على العنوان ${mcpEndpoint} وما يحتاج تسجيل ولا مفتاح API. إذا كان فيه إعداد MCP موجود، أضف ilham معه بدون ما تحذف شي. بعد التثبيت، أعد تحميل الخوادم، ونفّذ أداة list_categories وارجع لي بأول قسم عشان أتأكد إن الاتصال شغال.`
+    : `Add the Ilham MCP server to my setup. It is a free, hosted, no-auth Streamable HTTP endpoint at ${mcpEndpoint}, and it should be registered under the name "ilham" in whatever MCP config my client uses. If an MCP config already exists, merge ilham into it without removing anything. When you are done, reload the servers and call the list_categories tool, then report the first category back to me so I know it connected.`;
   const prompt = promptLang === "ar"
     ? `استخدم Ilham MCP server وابحث لي عن ثلاثة مواقع عربية في قسم ${category.topic}. افتح لقطة لكل موقع، وقل لي باختصار وش يميّز تصميمه من ناحية الخطوط وترتيب المحتوى واتجاه RTL. بعدها اقترح تصميمًا أصليًا ل${category.project}، مستفيدًا من أفكار عامة، وأرفق روابط المواقع اللي رجعت لها.`
     : `Use the Ilham MCP server to find three Arabic websites in the ${category.topicEn} category. Open a screenshot of each site and briefly explain what stands out in its design in terms of typography, content hierarchy, and RTL direction. Then propose an original design for ${category.projectEn}, drawing on general ideas, and include links to the sites you referenced.`;
@@ -89,17 +94,27 @@ export function App() {
       </section>
 
       <section id="install" className="doc-section" aria-labelledby="install-title">
-        <div className="section-heading"><h2 id="install-title">التثبيت</h2><p>اختر أداة البرمجة اللي تستخدمها. ما تحتاج حساب ولا مفتاح <bdi lang="en">API</bdi>.</p></div>
-        <Tabs.Root defaultValue="codex" dir="rtl" className="install-panel">
-          <Tabs.List className="client-tabs" aria-label="أدوات البرمجة">
+        <div className="section-heading"><h2 id="install-title">التثبيت</h2><p>أسهل طريقة: الصق طلب التثبيت في وكيلك وهو يضبط الإعدادات بنفسه. أو اختر أداة البرمجة لخطواتها اليدوية. ما تحتاج حساب ولا مفتاح <bdi lang="en">API</bdi>.</p></div>
+        <Tabs.Root defaultValue="agent" dir="rtl" className="install-panel">
+          <Tabs.List className="client-tabs" aria-label="طريقة التثبيت وأدوات البرمجة">
+            <Tabs.Trigger value="agent"><Bot size={17} aria-hidden="true" />اسأل وكيلك</Tabs.Trigger>
             {clients.map(client => <Tabs.Trigger key={client.id} value={client.id} lang="en"><img src={`/agents/${client.id}.svg`} alt="" width={17} height={17} aria-hidden="true" />{client.name}</Tabs.Trigger>)}
           </Tabs.List>
+          <Tabs.Content value="agent" forceMount className="install-content">
+            <p>الصق الطلب في الوكيل اللي قدامك، وهو يضيف <bdi lang="en">Ilham</bdi> إلى إعدادات <bdi lang="en">MCP</bdi> ويأكد لك الاتصال.</p>
+            <div className="prompt-lang" role="group" aria-label="لغة طلب التثبيت">
+              <Button type="button" variant={installLang === "ar" ? "default" : "outline"} size="sm" aria-pressed={installLang === "ar"} onClick={() => setInstallLang("ar")}>عربي</Button>
+              <Button type="button" variant={installLang === "en" ? "default" : "outline"} size="sm" aria-pressed={installLang === "en"} onClick={() => setInstallLang("en")} lang="en">English</Button>
+            </div>
+            <div className="prompt"><p dir={installLang === "en" ? "ltr" : "rtl"} lang={installLang === "en" ? "en" : "ar"}>{agentInstallPrompt}</p><CopyButton key={installLang} value={agentInstallPrompt} label={installLang === "en" ? "Copy prompt" : "نسخ الطلب"} language={installLang} /></div>
+          </Tabs.Content>
           {clients.map(client => <Tabs.Content key={client.id} value={client.id} forceMount className="install-content">
             <p>{client.guide}</p>
             <div className="code-block">
               <div className="code-toolbar"><Terminal size={17} aria-hidden="true" /><CopyButton value={client.code} /></div>
               <pre dir="ltr" tabIndex={0} aria-label={`إعداد ${client.name}`}><code>{client.code}</code></pre>
             </div>
+            {client.deeplink && <p className="deeplink"><a href={client.deeplink}>أو ثبّته بضغطة واحدة من <bdi lang="en">Cursor</bdi> <ArrowUpLeft size={14} aria-hidden="true" /></a></p>}
           </Tabs.Content>)}
         </Tabs.Root>
         <div className="endpoint"><div><span>رابط <bdi lang="en">MCP server</bdi></span><code dir="ltr">{mcpEndpoint}</code></div><CopyButton value={mcpEndpoint} label="نسخ الرابط" /></div>

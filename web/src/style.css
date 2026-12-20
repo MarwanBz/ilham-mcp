@@ -64,6 +64,7 @@ nav a:hover, figcaption a:hover, .site-footer p a:hover { text-decoration: under
 .install-content { padding: 14px; display: grid; gap: 12px; }
 .install-content[data-state="inactive"], .install-content[hidden] { display: none; }
 .install-content > p { font-size: 15px; color: var(--muted); }
+.deeplink a { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); font-size: 14px; font-weight: 500; }
 .code-block { border: 1px solid var(--line); overflow: hidden; border-radius: 6px; background: var(--inset); }
 .code-toolbar { min-height: 41px; padding: 4px 9px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; color: var(--muted); }
 .code-block pre { text-align: left; overflow-x: auto; padding: 15px; color: var(--ink); font-size: 13px; line-height: 1.65; }
