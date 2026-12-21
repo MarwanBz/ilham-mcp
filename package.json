@@ -21,6 +21,7 @@
     "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@radix-ui/react-direction": "^1.2.2",
+    "@vercel/analytics": "^2.0.1",
     "cheerio": "^1.2.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
