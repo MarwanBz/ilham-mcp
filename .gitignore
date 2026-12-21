@@ -1,6 +1,8 @@
 node_modules/
 dist/
 .wrangler/
+research_notes/
+/reports/
 .dev.vars*
 .env*
 .vercel
