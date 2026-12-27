@@ -73,6 +73,10 @@ Firecrawl's recovery payload exposes a stable code, a human-readable message, an
 
 The gallery uses Ilham MCP as its source. Tend informed the concise Arabic wording and the choice of IBM Plex Sans Arabic. Nashra informed the typographic hierarchy and room around actual product imagery. Preznta informed the use of dark and light contrast to frame real screenshots. The combination is an original Arabic-first browsing and comparison interface. [Tend](https://ilham.io/websites/trytend/) · [Nashra](https://ilham.io/websites/nashra/) · [Preznta](https://ilham.io/websites/preznta/)
 
+## Previews and short results
+
+Inspo attaches a small thumbnail to every search result and returns a `count` with a `tip`, so an agent sees designs before it chooses. Ilham adapts this for a smaller catalogue: `recommend_inspiration` attaches screenshots of its top three results, `search_inspiration` does so on request, and both return `total`. Ilham publishes full-size images only, so three keeps the response and upstream load bounded. When fewer than three references match, a `note` names larger categories or says that the category is empty. Inspo's full-sentence searches also match fragments of words; Ilham ignores request words and matches whole ones. [Inspo search handler](https://github.com/Nutlope/inspo/blob/022f809/apps/mcp/src/tools.ts) · [Inspo ranker](https://github.com/Nutlope/inspo/blob/022f809/packages/db/src/search.ts)
+
 ## Installation-first website
 
 Inspo's home page puts a copyable install command beside its explanation of the product. Ilham MCP follows that setup-first structure with Arabic instructions and tabs for the four supported clients. The title and sample prompt describe capabilities verified through the public Ilham MCP server. Its screenshot of Nashra and published Thmanyah Sans label show the kind of reference an agent receives. [Inspo](https://inspomcp.dev/) · [Nashra on Ilham](https://ilham.io/websites/nashra/)

@@ -39,6 +39,13 @@ function imageBlock(bytes: Uint8Array, mimeType: string): ImageBlock {
   return { type: "image", mimeType, data };
 }
 
+const previewCount = 3;
+const imageBudget = 2 * 1024 * 1024;
+
+function includePreviews(fallback: boolean) {
+  return z.boolean().default(fallback).describe(`Attach the first screenshot of the top ${previewCount} results as images, so you can see them before choosing`);
+}
+
 function json(data: Record<string, unknown>): CallToolResult {
   return { structuredContent: data, content: [{ type: "text", text: JSON.stringify(data) }] };
 }
@@ -82,7 +89,7 @@ function searchNote(categories: ReturnType<typeof countByCategory>, query: strin
 
 export function createServer(source: ReturnType<typeof createSource>, screenshotsEnabled = true) {
   const server = new McpServer({ name: "ilham-mcp", version: "1.0.0" }, {
-    instructions: "Discover Arabic-first website and typography references curated by Ilham. Use search_inspiration or recommend_inspiration to find websites, list_fonts and get_font to explore Arabic fonts, lookup_design_term for bilingual design vocabulary, get_rtl_guidance for practical RTL checks, compare_references to compare two or three references, and view_screenshot to inspect visual evidence. Font, technology, and palette metadata is published by Ilham, while lookup_design_term and get_rtl_guidance are original Ilham MCP guidance; distinguish both from your own observations. Cite the Ilham gallery page for references you use and create original work.",
+    instructions: "Discover Arabic-first website and typography references curated by Ilham. Start with recommend_inspiration, which shows screenshots of its top matches, or use search_inspiration for a name or keyword, list_fonts and get_font to explore Arabic fonts, lookup_design_term for bilingual design vocabulary, get_rtl_guidance for practical RTL checks, compare_references to compare two or three references, and view_screenshot to inspect visual evidence. Font, technology, and palette metadata is published by Ilham, while lookup_design_term and get_rtl_guidance are original Ilham MCP guidance; distinguish both from your own observations. Cite the Ilham gallery page for references you use and create original work.",
   });
 
   async function search(query: string, facet: string | undefined, count: number) {
@@ -97,6 +104,29 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
     return { total: matches.length, results: matches.slice(0, count), ...(note ? { note } : {}) };
   }
 
+  async function searchResult(query: string, facet: string | undefined, count: number, includeImages: boolean) {
+    const found = await search(query, facet, Math.min(count, 20));
+    if (!includeImages || !screenshotsEnabled) return json(found);
+    const images: ImageBlock[] = [];
+    const previews: Array<{ slug: string; imagePosition: number; url: string }> = [];
+    const issues: Array<{ slug: string; stage: "image" } & ReturnType<typeof errorDetails>> = [];
+    let remaining = imageBudget;
+    for (const entry of found.results.slice(0, previewCount)) {
+      try {
+        const { url, bytes, mimeType } = await source.preview(entry.thumbnailUrl);
+        if (bytes.length > remaining) throw new SourceError("Preview image budget reached.");
+        remaining -= bytes.length;
+        previews.push({ slug: entry.slug, imagePosition: images.length, url });
+        images.push(imageBlock(bytes, mimeType));
+      } catch (error) {
+        // The references are still useful when a picture is not available.
+        issues.push({ slug: entry.slug, stage: "image", ...errorDetails(error) });
+      }
+    }
+    const response = json({ ...found, previews, ...(issues.length ? { issues } : {}) });
+    return { ...response, content: [...response.content, ...images] };
+  }
+
   server.registerTool("list_categories", {
     description: "List Ilham's website categories with Arabic names, stable slugs, and how many websites each one has.",
     inputSchema: {}, annotations,
@@ -107,15 +137,15 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
 
   server.registerTool("search_inspiration", {
     description: "Find Arabic website designs by name, slug or category keywords. Use an empty query to browse.",
-    inputSchema: { query: z.string().trim().max(250).describe("Arabic or English keywords, or an empty string to browse"), category, limit },
+    inputSchema: { query: z.string().trim().max(250).describe("Arabic or English keywords, or an empty string to browse"), category, limit, includeImages: includePreviews(false) },
     annotations,
-  }, ({ query, category, limit }) => result(async () => json(await search(query, category, Math.min(limit, 20)))));
+  }, ({ query, category, limit, includeImages }) => result(() => searchResult(query, category, limit, includeImages)));
 
   server.registerTool("recommend_inspiration", {
-    description: "Shortlist Ilham references by matching a project brief against titles, categories and verified editorial topics. Matched terms explain relevance.",
-    inputSchema: { description: z.string().trim().min(1).max(1200).describe("Project brief with concrete industry and audience keywords"), category, limit },
+    description: "Shortlist Ilham references by matching a project brief against titles, categories and verified editorial topics, with screenshots of the top matches. Matched terms explain relevance.",
+    inputSchema: { description: z.string().trim().min(1).max(1200).describe("Project brief with concrete industry and audience keywords"), category, limit, includeImages: includePreviews(true) },
     annotations,
-  }, ({ description, category, limit }) => result(async () => json(await search(description, category, Math.min(limit, 20)))));
+  }, ({ description, category, limit, includeImages }) => result(() => searchResult(description, category, limit, includeImages)));
 
   server.registerTool("get_website", {
     description: "Read an Ilham entry's published description, original website URL, fonts, technologies, palette, and screenshot indexes.",
@@ -197,7 +227,7 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
 
     const images: ImageBlock[] = [];
     const previews: Array<{ slug: string; index: number; imagePosition: number; url: string }> = [];
-    let remaining = 2 * 1024 * 1024;
+    let remaining = imageBudget;
     if (includeImages) {
       for (const site of sites) {
         const shot = site.screenshots[0];

@@ -9,7 +9,7 @@ interface Env {
 
 const source = createSource();
 
-// Screenshot delivery transfers large upstream images, so those calls spend
+// Image delivery transfers large upstream images, so those calls spend
 // more of a caller's rate budget than cached metadata reads. Unparsable or
 // non-call bodies cost the default unit.
 async function rateLimitCost(request: Request): Promise<number> {
@@ -20,8 +20,8 @@ async function rateLimitCost(request: Request): Promise<number> {
     };
     if (body.method !== "tools/call") return 1;
     if (body.params?.name === "view_screenshot") return 5;
-    if (body.params?.name === "compare_references" && body.params.arguments?.includeImages) return 3;
-    return 1;
+    const includeImages = body.params?.arguments?.includeImages;
+    return includeImages ?? body.params?.name === "recommend_inspiration" ? 3 : 1;
   } catch {
     return 1;
   }

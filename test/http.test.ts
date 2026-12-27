@@ -3,7 +3,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { expect, it, vi } from "vitest";
 import { glossary } from "../shared/glossary";
 import { toolDocs } from "../shared/tools";
-import { origin } from "../src/parse";
+import { cdn, origin } from "../src/parse";
 import worker from "../src/worker";
 import { detail, fontDetail, fontHome, home } from "./fixtures";
 
@@ -12,6 +12,7 @@ const env = {
   SCREENSHOTS_ENABLED: "true",
   MCP_RATE_LIMIT: { limit: async () => ({ success: true }) },
 };
+const webp = Uint8Array.from(atob("UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v89WAAAAA=="), c => c.charCodeAt(0));
 const dispatch: typeof fetch = (input, init) => worker.fetch(new Request(input, init), env);
 
 it("speaks Streamable HTTP and returns structured tool output", async () => {
@@ -119,7 +120,56 @@ it("charges image calls more of the caller's rate budget", async () => {
   await call("get_website");
   await call("view_screenshot");
   await call("compare_references", { includeImages: true });
+  await call("recommend_inspiration");
+  await call("recommend_inspiration", { includeImages: false });
   expect(limit.mock.calls.map(([input]) => input)).toEqual([
     { key: "192.0.2.1", delta: 1 }, { key: "192.0.2.1", delta: 5 }, { key: "192.0.2.1", delta: 3 },
+    { key: "192.0.2.1", delta: 3 }, { key: "192.0.2.1", delta: 1 },
   ]);
 });
+
+it("shows preview images with recommendations and reports the ones that fail", async () => {
+  let imageRequests = 0;
+  const upstream = vi.spyOn(globalThis, "fetch").mockImplementation(async input => {
+    if (String(input).endsWith("/robots.txt")) return new Response("User-agent: *\nAllow: /");
+    if (String(input) === `${origin}/`) return new Response(home);
+    if (String(input) === `${cdn}/screenshots/sample.webp`) {
+      imageRequests += 1;
+      return new Response(webp, { headers: { "Content-Type": "image/webp" } });
+    }
+    return new Response(null, { status: 404 });
+  });
+  vi.resetModules();
+  const { default: fresh } = await import("../src/worker");
+  const connect = async (SCREENSHOTS_ENABLED: string) => {
+    const client = new Client({ name: "preview-test", version: "1" });
+    await client.connect(new StreamableHTTPClientTransport(url, {
+      fetch: (input, init) => fresh.fetch(new Request(input, init), { ...env, SCREENSHOTS_ENABLED }),
+    }));
+    return client;
+  };
+  const client = await connect("true");
+  const disabled = await connect("false");
+  const types = (result: unknown) => (result as { content: Array<{ type: string }> }).content.map(item => item.type);
+  try {
+    const invoice = { name: "recommend_inspiration", arguments: { description: "فاتورة" } };
+    const shown = await client.callTool(invoice);
+    expect(types(shown)).toEqual(["text", "image"]);
+    expect(shown.structuredContent).toMatchObject({ previews: [{ slug: "sample-invoice", imagePosition: 0 }] });
+    await client.callTool(invoice);
+    expect(imageRequests).toBe(1);
+
+    expect(types(await client.callTool({ ...invoice, arguments: { ...invoice.arguments, includeImages: false } }))).toEqual(["text"]);
+    expect(types(await client.callTool({ name: "search_inspiration", arguments: { query: "فاتورة" } }))).toEqual(["text"]);
+    expect(types(await client.callTool({ name: "search_inspiration", arguments: { query: "فاتورة", includeImages: true } }))).toEqual(["text", "image"]);
+    expect(types(await disabled.callTool(invoice))).toEqual(["text"]);
+
+    const missing = await client.callTool({ name: "recommend_inspiration", arguments: { description: "مطعم" } });
+    expect(missing.isError).toBeFalsy();
+    expect(missing.structuredContent).toMatchObject({ results: [{ slug: "sample-cafe" }], previews: [], issues: [{ slug: "sample-cafe", stage: "image" }] });
+  } finally {
+    await client.close();
+    await disabled.close();
+    upstream.mockRestore();
+  }
+}, 15_000);

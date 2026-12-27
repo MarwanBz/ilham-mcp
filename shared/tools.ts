@@ -65,8 +65,8 @@ export const toolDocs: ToolDoc[] = [
     name: "recommend_inspiration",
     group: "discovery",
     origin: "ilham",
-    summaryAr: "يرشّح مراجع مناسبة لموجز مشروعك اعتمادًا على الصناعة والجمهور والكلمات المفتاحية، مع توضيح المصطلحات المطابقة.",
-    summaryEn: "Shortlist references that match a project brief, with matched terms explaining relevance.",
+    summaryAr: "يرشّح مراجع مناسبة لموجز مشروعك اعتمادًا على الصناعة والجمهور والكلمات المفتاحية، مع توضيح المصطلحات المطابقة ولقطات لأول ثلاثة مراجع.",
+    summaryEn: "Shortlist references that match a project brief, with matched terms and screenshots of the top three.",
     example: "{\"description\":\"لوحة تحكم عربية للفواتير\",\"limit\":3}",
   },
   {

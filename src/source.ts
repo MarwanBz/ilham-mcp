@@ -64,6 +64,8 @@ export function createSource(fetcher: typeof fetch = (input, init) => fetch(inpu
   const cachedWebsite = memo<ReturnType<typeof parseWebsite>>(metadataTtl, 128);
   const cachedFonts = memo<ReturnType<typeof parseFonts>>(metadataTtl, 1);
   const cachedFont = memo<ReturnType<typeof parseFont>>(metadataTtl, 128);
+  // A few previews repeat across requests. At 1 MiB each, this stays well under the isolate's memory.
+  const cachedImages = memo<Awaited<ReturnType<typeof readImage>>>(metadataTtl, 24);
   let nextFetch = 0;
   let blockedUntil = 0;
   let crawlDelay = interval;
@@ -173,7 +175,21 @@ export function createSource(fetcher: typeof fetch = (input, init) => fetch(inpu
     const shot = entry.screenshots.find(item => item.index === index);
     const url = screenshotUrl(shot?.url);
     if (!shot || !url) throw new SourceError("This entry has no supported screenshot at that index.", "SCREENSHOT_NOT_FOUND");
+    return { shot, ...await image(url), pageUrl: entry.ilhamUrl };
+  }
 
+  // The catalogue already lists each entry's first image, so a preview skips the detail page.
+  async function preview(thumbnailUrl: string | null) {
+    const url = screenshotUrl(thumbnailUrl ?? undefined);
+    if (!url) throw new SourceError("This entry has no supported screenshot.", "SCREENSHOT_NOT_FOUND");
+    return { url, ...await image(url) };
+  }
+
+  function image(url: string) {
+    return cachedImages(url, () => readImage(url));
+  }
+
+  async function readImage(url: string) {
     await allowed(url);
     let response = await download(url);
     if ([301, 302, 303, 307, 308].includes(response.status)) {
@@ -203,11 +219,11 @@ export function createSource(fetcher: typeof fetch = (input, init) => fetch(inpu
         size.height > 6000 || size.width * size.height > 12_000_000) {
       throw new SourceError("The screenshot format or dimensions exceed the supported limits.");
     }
-    return { shot, bytes, mimeType, width: size.width, height: size.height, pageUrl: entry.ilhamUrl };
+    return { bytes, mimeType, width: size.width, height: size.height };
   }
 
   return {
     catalogue: () => cachedIndex("home", async () => parseCatalogue(await html("/"))),
-    website, screenshot, fonts, font,
+    website, screenshot, preview, fonts, font,
   };
 }
