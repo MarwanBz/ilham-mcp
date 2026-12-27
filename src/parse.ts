@@ -61,6 +61,11 @@ export function screenshotUrl(value: string | undefined): string | null {
   return url.href;
 }
 
+// Some labels keep a bundler hash ("Alexandria 078f95"), which hides fonts that sites share.
+function fontLabel(value: string) {
+  return value.trim().replace(/\s+(?=[a-f]*\d)(?:[\da-f]{6}|[\da-f]{16})$/i, "");
+}
+
 function routeSlug(href: string | undefined, section: "category" | "websites" | "fonts") {
   const url = publicUrl(href);
   if (url?.origin !== origin || url.search || url.hash) return null;
@@ -138,7 +143,7 @@ export function parseWebsite(html: string, slug: string) {
   const technology = rows.filter((_, el) => $(el).children().first().text().trim() === "تم البناء على")
     .first().children().slice(1).text().trim();
   const fonts = detail.find('.entry-meta a[href^="/fonts/"]').toArray()
-    .map(el => $(el).text().trim()).filter(Boolean);
+    .map(el => fontLabel($(el).text())).filter(Boolean);
   const colors = detail.find(".palette-swatch[title]").toArray()
     .map(el => $(el).attr("title") ?? "").filter(color => /^#[\da-f]{6}$/i.test(color));
   const screenshots = detail.find(".gallery-grid .gallery-cell img").toArray().flatMap((el, index) => {
@@ -165,7 +170,7 @@ export function parseFonts(html: string): Font[] {
     const label = pill.clone();
     const countText = label.find(".pill-count").text();
     label.find(".pill-count").remove();
-    const name = label.text().trim();
+    const name = fontLabel(label.text());
     if (!name) return;
     const websiteCount = Number(countText.match(/\d+/)?.[0] ?? 0);
     fonts.set(slug, { slug, name, websiteCount, ilhamUrl: `${origin}/fonts/${slug}/` });
@@ -179,7 +184,7 @@ export function parseFont(html: string, slug: string) {
   const heading = $("main h1").first().text().trim();
   if (!heading) throw new SourceError("Ilham's font page markup changed or is unavailable.");
   const marker = heading.indexOf("خط");
-  const name = (marker >= 0 ? heading.slice(marker + "خط".length) : heading).trim();
+  const name = fontLabel(marker >= 0 ? heading.slice(marker + "خط".length) : heading);
 
   const websites = new Map<string, FontWebsite>();
   $("main a.card[href]").each((_, element) => {

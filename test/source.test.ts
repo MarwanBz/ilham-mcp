@@ -135,3 +135,12 @@ it("extracts font lists and ranks fonts by relevance and website count", () => {
   expect(rankFonts(fonts, "", 2).map(font => font.slug)).toEqual(["sample-sans", "arabic-serif"]);
   expect(rankFonts(fonts, "arabic serif", 2)[0]?.slug).toBe("arabic-serif");
 });
+
+it("drops the build hash that some published font labels carry", () => {
+  const page = (label: string) => parseWebsite(detail.replace("Sample Sans", label), "sample").fonts;
+  expect(page("Alexandria 078f95")).toEqual(["Alexandria"]);
+  expect(page("Alexandria")).toEqual(["Alexandria"]);
+  expect(page("Aref Ruqaa B20e90")).toEqual(["Aref Ruqaa"]);
+  expect(page("Huwiya Arabic 12837ad65c7d036c")).toEqual(["Huwiya Arabic"]);
+  expect(page("Cairo Facade")).toEqual(["Cairo Facade"]);
+});
