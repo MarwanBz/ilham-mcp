@@ -39,7 +39,7 @@ const stopWords = new Set(normalize(`
   show see like examples references website websites site page landing arabic rtl
   موقع مواقع إلكتروني تصميم عربي عربية صفحة هبوط مراجع أمثلة من في على مع عن قبل بعد أول
   منصة مركز بيع حضور دراسات خدمات شكله حلو حلوة مرتب زي ما تبدأ يعطي شوب
-  نرغب إنشاء بدنا
+  نرغب إنشاء بدنا بل لكن but
   لي لنا له فيه يكون اللي الي بس شي شوي عندي عميل شركة شركات
   صمم سوي سو ابني اعمل أنشئ برمج أبي أبغى ابغا أريد نريد أرغب ودي بدي عايز أشوف وريني عطني طلع
 `).split(" "));
@@ -80,9 +80,11 @@ function matchesName(words: Set<string>, forms: string[]) {
   return forms.some(form => words.has(form) || (form.length >= 4 && [...words].some(word => word.startsWith(form))));
 }
 
-// "Not like the sites AI makes" names what the user does not want. Skip to the end of the clause or the next "I want".
+// "Not like the sites AI makes" names what the user does not want. Skip to the end of
+// the clause, the next "I want", or a contrast such as "but".
 const wants = "(?:[أا]بي|[أا]بغ[ىاي]|[أا]ريد|ودي|بدي|عايز|want|need)";
-const negated = new RegExp(`(?<=^|\\s)(?:(?:ما|لا|مو|مش|موب)\\s+${wants}|don't\\s+${wants}|مو|مش|موب|ليس|not|without)\\s(?:(?!\\s${wants}\\s)[^،,.؛;!؟?\\n])*`, "giu");
+const contrast = `(?:و?${wants}|بل|و?لكن|but)`;
+const negated = new RegExp(`(?<=^|\\s)(?:(?:ما|لا|مو|مش|موب|don't|do not)\\s+${wants}|مو|مش|موب|ليس|بدون|not|without)\\s(?:(?!\\s${contrast}\\s)[^،,.؛;!؟?\\n])*`, "giu");
 
 function requestTerms(query: string) {
   const phrase = normalize(query);

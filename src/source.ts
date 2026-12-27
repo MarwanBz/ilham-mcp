@@ -64,8 +64,6 @@ export function createSource(fetcher: typeof fetch = (input, init) => fetch(inpu
   const cachedWebsite = memo<ReturnType<typeof parseWebsite>>(metadataTtl, 128);
   const cachedFonts = memo<ReturnType<typeof parseFonts>>(metadataTtl, 1);
   const cachedFont = memo<ReturnType<typeof parseFont>>(metadataTtl, 128);
-  // A few previews repeat across requests. At 1 MiB each, this stays well under the isolate's memory.
-  const cachedImages = memo<Awaited<ReturnType<typeof readImage>>>(metadataTtl, 24);
   let nextFetch = 0;
   let blockedUntil = 0;
   let crawlDelay = interval;
@@ -145,7 +143,7 @@ export function createSource(fetcher: typeof fetch = (input, init) => fetch(inpu
   async function checked(response: Response) {
     if (response.ok) return response;
     await response.body?.cancel();
-    if (response.status === 404 || response.status === 410) throw new SourceError("Ilham has no page for this slug. Use a slug returned by search_inspiration or list_fonts.", "NOT_FOUND");
+    if (response.status === 404 || response.status === 410) throw new SourceError("Ilham does not have this page or image. Use a slug returned by search_inspiration or list_fonts, or another screenshot.", "NOT_FOUND");
     throw new SourceError(`Ilham returned HTTP ${response.status}. Try again later if the issue is temporary.`);
   }
 
@@ -185,11 +183,7 @@ export function createSource(fetcher: typeof fetch = (input, init) => fetch(inpu
     return { url, ...await image(url) };
   }
 
-  function image(url: string) {
-    return cachedImages(url, () => readImage(url));
-  }
-
-  async function readImage(url: string) {
+  async function image(url: string) {
     await allowed(url);
     let response = await download(url);
     if ([301, 302, 303, 307, 308].includes(response.status)) {

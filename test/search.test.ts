@@ -69,6 +69,11 @@ describe("natural-language requests", () => {
   it.each([
     ["مش عايز موقع زي الوكالات عايز مطعم", ["thamra"]],
     ["ما أبغى متجر، أبغى موقع شخصي", ["whodesign-ma"]],
+    ["لا أريد فندق بل مطعم", ["thamra"]],
+    ["I want not a hotel but a restaurant", ["thamra"]],
+    ["لا أريد عقارات وأريد مطعم", ["thamra"]],
+    ["I do not want a shop, I want a restaurant", ["thamra"]],
+    ["موقع عقارات بدون مطاعم", ["jalwaspaces"]],
     ["منصة ومركز للبيع", []],
     ["مشاريع سكنية وشقق للبيع", ["jalwaspaces"]],
   ])("%s", (query, expected) => {
