@@ -25,7 +25,7 @@ function toSlug(value: string, section: "websites" | "fonts") {
 
 const category = z.string().trim().min(1).max(80).optional().describe([
   "Choose the closest category yourself from what the user is building, because search only matches words. Every website in it is returned, best matches first. For a business with no category of its own, choose one with a similar user task.",
-  "Slugs: sas (web apps, dashboards, platforms), coaching (training, consulting, session booking), agency (creative and marketing studios), personal (portfolios, freelancers, photographers), tech (technology and AI companies), culture (arts, events, magazines, nonprofits), finance-business (finance, investment, corporate), real-estate (property, architecture, interiors), tourism (travel, hospitality), retail (shops), education (courses, schools), food (restaurants, cafés), healthcare (clinics).",
+  "Slugs: sas (web apps, dashboards, platforms), coaching (training, consulting, session booking), agency (creative and marketing studios), personal (portfolios, freelancers, photographers), tech (technology and AI companies), culture (arts, events, magazines, nonprofits), finance-business (finance, investment, corporate), real-estate (property, architecture, interiors), tourism (travel, hospitality), retail (a few logistics and car businesses, no online shops yet), education (courses, schools), food (one entry), healthcare (none yet; try coaching for booking). Call list_categories for current counts.",
 ].join(" "));
 const limit = countUpTo(20, 8, "references");
 const annotations = { readOnlyHint: true, openWorldHint: true };
@@ -89,17 +89,20 @@ function searchNote(input: {
   selected: Category | undefined;
   total: number;
   siteMatch: boolean;
+  anyMatch: boolean;
   unmatched: string[];
 }) {
-  const { categories, query, selected, total, siteMatch, unmatched } = input;
+  const { categories, query, selected, total, siteMatch, anyMatch, unmatched } = input;
   const wanted = selected ? [selected] : matchCategories(categories, query);
   const empty = wanted.filter(item => categories.some(({ slug, websiteCount }) => slug === item.slug && !websiteCount));
   const notes: string[] = [];
   if (empty.length) notes.push(`Ilham lists no websites in ${empty.map(item => `${item.slug} (${item.name})`).join(", ")} yet.`);
   else if (!total) notes.push("No matches. Try one or two subject keywords in Arabic or English. Search matches names and categories, not style or mood. Use list_fonts for typefaces.");
-  if (total && unmatched.length && !siteMatch) notes.push(`These are broad category suggestions. Nothing matched: ${unmatched.slice(0, 8).join(", ")}.`);
+  const unranked = Boolean(selected && total && !anyMatch && unmatched.length);
+  if (unranked) notes.push(`No website here matched the request's words (${unmatched.slice(0, 8).join(", ")}), so these are not ranked by relevance. Check the screenshots before suggesting them.`);
+  else if (total && unmatched.length && !siteMatch) notes.push(`These are broad category suggestions. Nothing matched: ${unmatched.slice(0, 8).join(", ")}.`);
   if (total && total < 3) notes.push(`Only ${total} ${total === 1 ? "match" : "matches"}.`);
-  if (total < 3 || empty.length || (!selected && unmatched.length)) {
+  if (total < 3 || empty.length || unranked || (!selected && unmatched.length)) {
     const near = new Set(wanted.flatMap(item => related[item.slug] ?? []));
     const alternatives = categories.filter(item => item.websiteCount && !wanted.some(({ slug }) => slug === item.slug))
       .sort((a, b) => Number(near.has(b.slug)) - Number(near.has(a.slug)) || b.websiteCount - a.websiteCount)
@@ -125,7 +128,8 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
     const unmatched = unmatchedTerms(matches, query);
     const note = searchNote({
       categories: countByCategory(catalogue.categories, catalogue.entries), query, selected: selected || undefined,
-      total: matches.length, siteMatch: matches.some(item => item.matchScope === "site"), unmatched,
+      total: matches.length, siteMatch: matches.some(item => item.matchScope === "site"),
+      anyMatch: matches.some(item => item.matchedTerms.length), unmatched,
     });
     return {
       total: matches.length, results: matches.slice(0, count),
@@ -171,7 +175,7 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
   }, ({ query, category, limit, includeImages }) => result(() => searchResult(query, category, limit, includeImages)));
 
   server.registerTool("recommend_inspiration", {
-    description: "Shortlist Ilham references by matching a project brief against titles, categories and verified editorial topics, with screenshots of the top matches. Matched and unmatched terms explain relevance.",
+    description: "Shortlist Ilham references by matching a project brief against titles, categories and verified editorial topics, with screenshots of the top matches. Style and mood are not indexed, so judge them from the screenshots. Matched and unmatched terms explain relevance.",
     inputSchema: { description: z.string().trim().min(1).max(1200).describe("Project brief with concrete industry and audience keywords"), category, limit, includeImages: includePreviews(true) },
     annotations,
   }, ({ description, category, limit, includeImages }) => result(() => searchResult(description, category, limit, includeImages)));

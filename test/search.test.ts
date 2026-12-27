@@ -75,6 +75,10 @@ describe("natural-language requests", () => {
     expect(slugs(query)).toEqual(expected);
   });
 
+  it("finds a word behind an attached preposition in a site name", () => {
+    expect(rank([entry("67autosa", "٦٧ للعناية بالسيارات", "retail")], "ورشة تصليح سيارات", undefined, 5)[0]?.matchedTerms).toEqual(["سيارات"]);
+  });
+
   it("returns a whole category with the best matches first", () => {
     const retail = entries.find(item => item.slug === "hboob")!.category!;
     const shops = [entry("cars", "سيارات", "retail"), entry("hboob", "هبوب", "retail")];

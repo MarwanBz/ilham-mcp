@@ -52,6 +52,7 @@ it("speaks Streamable HTTP and returns structured tool output", async () => {
     const withinCategory = await client.callTool({ name: "search_inspiration", arguments: { query: "فخم وهادي", category: "food" } });
     expect(withinCategory.structuredContent).toMatchObject({
       total: 1, results: [{ slug: "sample-cafe", matchScope: "browse" }], unmatchedTerms: ["فخم", "وهادي"],
+      note: expect.stringMatching(/not ranked by relevance.*sas \(1\)/),
     });
     const unknown = await client.callTool({ name: "search_inspiration", arguments: { query: "", category: "restaurants" } });
     expect(unknown).toMatchObject({ isError: true, structuredContent: { error: { code: "UNKNOWN_CATEGORY", message: expect.stringContaining("food") } } });

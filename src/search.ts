@@ -39,6 +39,7 @@ const stopWords = new Set(normalize(`
   show see like examples references website websites site page landing arabic rtl
   موقع مواقع إلكتروني تصميم عربي عربية صفحة هبوط مراجع أمثلة من في على مع عن قبل بعد أول
   منصة مركز بيع حضور دراسات خدمات شكله حلو حلوة مرتب زي ما تبدأ يعطي شوب
+  نرغب إنشاء بدنا
   لي لنا له فيه يكون اللي الي بس شي شوي عندي عميل شركة شركات
   صمم سوي سو ابني اعمل أنشئ برمج أبي أبغى ابغا أريد نريد أرغب ودي بدي عايز أشوف وريني عطني طلع
 `).split(" "));
@@ -57,7 +58,7 @@ function wordForms(word: string) {
 
 function textWords(...values: string[]) {
   return new Set(values.flatMap(value => normalize(value).split(" "))
-    .flatMap(word => [word, word.replace(/^و?(?:ال|لل)|^و/, "")]).filter(Boolean));
+    .flatMap(word => [word, word.replace(/^و?(?:بال|ال|لل)|^و/, "")]).filter(Boolean));
 }
 
 // Names also match on the start of a word, so "jalwa" finds "jalwaspaces". Short
