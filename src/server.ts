@@ -3,14 +3,28 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { glossary, glossaryCategories, glossaryCategoryIds } from "../shared/glossary";
 import { rtlGuidance, rtlTopicIds } from "../shared/rtl";
-import { slugPattern, SourceError } from "./parse";
+import { origin, slugPattern, SourceError } from "./parse";
 import { normalize, rank, rankFonts, searchGlossary } from "./search";
 import type { createSource } from "./source";
 
-const slug = z.string().regex(slugPattern).describe("Website slug returned by search or the final segment of an Ilham website URL");
-const fontSlug = z.string().regex(slugPattern).describe("Font slug returned by list_fonts or the final segment of an Ilham font URL");
+const slug = z.string().trim().max(200).describe("Website slug returned by search, or its Ilham gallery URL");
+const fontSlug = z.string().trim().max(200).describe("Font slug returned by list_fonts, or its Ilham font URL");
+// Agents often ask for "50" or paste a gallery link. Both have one sensible reading, so accept them.
+function countUpTo(max: number, fallback: number, noun: string) {
+  return z.number().int().min(1).default(fallback).describe(`Number of ${noun}, up to ${max}. Larger values return ${max}.`);
+}
+
+function toSlug(value: string, section: "websites" | "fonts") {
+  const path = `${origin}/${section}/`;
+  const slug = value.startsWith(path) ? value.slice(path.length).replace(/\/$/, "") : value;
+  if (!slugPattern.test(slug)) {
+    throw new SourceError(`Use a slug such as "${section === "websites" ? "nashra" : "ibm-plex-sans-arabic"}" or its ${path} URL.`, "INVALID_SLUG");
+  }
+  return slug;
+}
+
 const category = z.string().trim().min(1).max(80).optional().describe("Ilham category slug or Arabic name from list_categories");
-const limit = z.number().int().min(1).max(20).default(8).describe("Maximum number of references");
+const limit = countUpTo(20, 8, "references");
 const annotations = { readOnlyHint: true, openWorldHint: true };
 const localAnnotations = { readOnlyHint: true, openWorldHint: false };
 
@@ -71,14 +85,14 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
     description: "Find Arabic website designs by name, slug or category keywords. Use an empty query to browse.",
     inputSchema: { query: z.string().trim().max(250).describe("Arabic or English keywords, or an empty string to browse"), category, limit },
     annotations,
-  }, ({ query, category, limit }) => result(async () => json({ results: await search(query, category, limit) })));
+  }, ({ query, category, limit }) => result(async () => json({ results: await search(query, category, Math.min(limit, 20)) })));
 
   server.registerTool("recommend_inspiration", {
     description: "Shortlist Ilham references by matching a project brief against titles, categories and verified editorial topics. Matched terms explain relevance.",
     inputSchema: { description: z.string().trim().min(1).max(1200).describe("Project brief with concrete industry and audience keywords"), category, limit },
     annotations,
   }, ({ description, category, limit }) => result(async () => {
-    const results = await search(description, category, limit);
+    const results = await search(description, category, Math.min(limit, 20));
     return json({
       results,
       ...(results.length ? {} : { note: "No lexical matches. Try a specific industry keyword or browse a category with search_inspiration." }),
@@ -88,31 +102,31 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
   server.registerTool("get_website", {
     description: "Read an Ilham entry's published description, original website URL, fonts, technologies, palette, and screenshot indexes.",
     inputSchema: { slug }, annotations,
-  }, ({ slug }) => result(async () => json({ website: await source.website(slug) })));
+  }, ({ slug }) => result(async () => json({ website: await source.website(toSlug(slug, "websites")) })));
 
   server.registerTool("list_fonts", {
     description: "Find Arabic fonts used by Ilham references, with website counts and Ilham font page URLs. Use an empty query to list the most-used fonts.",
     inputSchema: {
       query: z.string().trim().max(120).default("").describe("Font name or slug keywords, or an empty string to list popular fonts"),
-      limit: z.number().int().min(1).max(50).default(20).describe("Maximum number of fonts"),
+      limit: countUpTo(50, 20, "fonts"),
     },
     annotations,
   }, ({ query, limit }) => result(async () => {
     const all = await source.fonts();
-    return json({ totalFonts: all.length, fonts: rankFonts(all, query, limit) });
+    return json({ totalFonts: all.length, fonts: rankFonts(all, query, Math.min(limit, 50)) });
   }));
 
   server.registerTool("get_font", {
     description: "Read a font's Ilham page description and the websites in Ilham that use it, with gallery links and thumbnails.",
     inputSchema: { slug: fontSlug }, annotations,
-  }, ({ slug }) => result(async () => json({ font: await source.font(slug) })));
+  }, ({ slug }) => result(async () => json({ font: await source.font(toSlug(slug, "fonts")) })));
 
   server.registerTool("lookup_design_term", {
     description: "Look up Arabic and English web and product design vocabulary with short bilingual definitions and RTL usage notes. Use an empty query to browse terms, or filter by category.",
     inputSchema: {
       query: z.string().trim().max(120).default("").describe("Arabic or English design term, alias, or keyword, or an empty string to browse"),
       category: z.enum(glossaryCategoryIds).optional().describe("Optional category filter: layout, typography, rtl, or interface"),
-      limit: z.number().int().min(1).max(50).default(10).describe("Maximum number of terms"),
+      limit: countUpTo(50, 10, "terms"),
     },
     annotations: localAnnotations,
   }, ({ query, category, limit }) => result(async () => {
@@ -121,7 +135,7 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
       origin: "Ilham MCP",
       categories: glossaryCategories,
       totalTerms: pool.length,
-      terms: searchGlossary(pool, query, limit),
+      terms: searchGlossary(pool, query, Math.min(limit, 50)),
     });
   }));
 
@@ -139,14 +153,16 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
   server.registerTool("compare_references", {
     description: "Compare two or three Ilham references, with shared fonts and optional native screenshots in input order.",
     inputSchema: {
-      slugs: z.array(slug).min(2).max(3).refine(items => new Set(items).size === items.length, "Use distinct slugs"),
+      slugs: z.array(slug).min(2).max(3),
       includeImages: z.boolean().default(false).describe("Include the first available gallery screenshot per reference within a 2 MiB raw image budget"),
     },
     annotations,
   }, ({ slugs, includeImages }) => result(async () => {
+    const references = new Set(slugs.map(item => toSlug(item, "websites")));
+    if (references.size < slugs.length) throw new SourceError("Use two or three different websites.", "INVALID_SLUG");
     const sites: Array<Awaited<ReturnType<typeof source.website>>> = [];
     const issues: Array<{ slug: string; stage: "detail" | "image" } & ReturnType<typeof errorDetails>> = [];
-    for (const reference of slugs) {
+    for (const reference of references) {
       try {
         sites.push(await source.website(reference));
       } catch (error) {
@@ -190,7 +206,7 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
     annotations,
   }, ({ slug, index }) => result(async () => {
     if (!screenshotsEnabled) throw new SourceError("This deployment has disabled inline screenshot delivery.");
-    const { shot, bytes, mimeType, width, height, pageUrl } = await source.screenshot(slug, index);
+    const { shot, bytes, mimeType, width, height, pageUrl } = await source.screenshot(toSlug(slug, "websites"), index);
     return {
       content: [
         { type: "text", text: `${shot.alt ?? "Ilham gallery screenshot"} (${width} × ${height})\nGallery: ${pageUrl}\nImage: ${shot.url}` },

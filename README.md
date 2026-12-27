@@ -54,7 +54,7 @@ Example agent request → “Use Ilham to find three Arabic SaaS references for 
 
 ## Tools
 
-All tools are read-only. Text tools return a JSON text block and the same object in `structuredContent`. Failures return `{ "error": { "code", "message", "retryAfterSeconds" } }` with `isError: true` and stable codes: `UNKNOWN_CATEGORY`, `NOT_FOUND`, `SCREENSHOT_NOT_FOUND`, `QUEUE_BUSY`, `UPSTREAM_BACKOFF`, `UPSTREAM_UNREACHABLE`, and the generic `SOURCE_ERROR` when Ilham's markup changes. Retryable errors carry `retryAfterSeconds`, which honors Ilham's `Retry-After` header with a 60-second floor.
+All tools are read-only. Text tools return a JSON text block and the same object in `structuredContent`. Failures return `{ "error": { "code", "message", "retryAfterSeconds" } }` with `isError: true` and stable codes: `INVALID_SLUG`, `UNKNOWN_CATEGORY`, `NOT_FOUND`, `SCREENSHOT_NOT_FOUND`, `QUEUE_BUSY`, `UPSTREAM_BACKOFF`, `UPSTREAM_UNREACHABLE`, and the generic `SOURCE_ERROR` when Ilham's markup changes. Retryable errors carry `retryAfterSeconds`, which honors Ilham's `Retry-After` header with a 60-second floor. Every `slug` also accepts the matching Ilham gallery or font URL, and a `limit` above the maximum returns the maximum.
 
 | Tool | What it does |
 | --- | --- |

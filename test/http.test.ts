@@ -53,7 +53,17 @@ it("speaks Streamable HTTP and returns structured tool output", async () => {
     expect(allRtl.structuredContent).toMatchObject({ topics: expect.arrayContaining([expect.objectContaining({ id: "document" })]) });
     const missingImage = await client.callTool({ name: "view_screenshot", arguments: { slug: "sample-invoice", index: 99 } });
     expect(missingImage).toMatchObject({ isError: true, structuredContent: { error: { code: "SCREENSHOT_NOT_FOUND" } } });
-    expect((await client.callTool({ name: "get_website", arguments: { slug: "../x" } })).isError).toBe(true);
+    expect(await client.callTool({ name: "get_website", arguments: { slug: "../x" } }))
+      .toMatchObject({ isError: true, structuredContent: { error: { code: "INVALID_SLUG" } } });
+    expect((await client.callTool({ name: "get_website", arguments: { slug: `${origin}/websites/sample-invoice/` } })).structuredContent)
+      .toMatchObject({ website: { slug: "sample-invoice" } });
+    expect((await client.callTool({ name: "get_font", arguments: { slug: `${origin}/fonts/sample-sans` } })).structuredContent)
+      .toMatchObject({ font: { slug: "sample-sans" } });
+    expect((await client.callTool({ name: "get_website", arguments: { slug: "https://other.example/websites/sample-invoice/" } })).isError).toBe(true);
+    expect((await client.callTool({ name: "search_inspiration", arguments: { query: "", limit: 50 } })).isError).toBeFalsy();
+    expect((await client.callTool({
+      name: "compare_references", arguments: { slugs: ["sample-invoice", `${origin}/websites/sample-invoice/`] },
+    })).isError).toBe(true);
     const comparison = await client.callTool({
       name: "compare_references",
       arguments: { slugs: ["sample-invoice", "missing", "sample-cafe"], includeImages: true },
