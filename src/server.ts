@@ -4,7 +4,7 @@ import { z } from "zod";
 import { glossary, glossaryCategories, glossaryCategoryIds } from "../shared/glossary";
 import { rtlGuidance, rtlTopicIds } from "../shared/rtl";
 import { origin, slugPattern, SourceError, type Category, type Entry } from "./parse";
-import { matchCategories, normalize, rank, rankFonts, searchGlossary } from "./search";
+import { matchCategories, normalize, rank, rankFonts, searchGlossary, unmatchedTerms } from "./search";
 import type { createSource } from "./source";
 
 const slug = z.string().trim().max(200).describe("Website slug returned by search, or its Ilham gallery URL");
@@ -74,17 +74,36 @@ function countByCategory(categories: Category[], entries: Entry[]) {
   return categories.map(item => ({ ...item, websiteCount: entries.filter(entry => entry.category?.slug === item.slug).length }));
 }
 
-// Short or empty results should tell the agent whether the catalogue is thin or the query is off.
-function searchNote(categories: ReturnType<typeof countByCategory>, query: string, selected: Category | undefined, total: number) {
-  if (total >= 3) return undefined;
-  const alternatives = categories.filter(item => item.websiteCount && item.slug !== selected?.slug)
-    .sort((a, b) => b.websiteCount - a.websiteCount).map(item => `${item.slug} (${item.websiteCount})`).join(", ");
-  const browse = `For more references, call search_inspiration with an empty query and a category that has a similar user task: ${alternatives}.`;
-  if (total) return `Only ${total} ${total === 1 ? "match" : "matches"}. ${browse}`;
-  const empty = (selected ? [selected] : matchCategories(categories, query))
-    .filter(item => categories.some(({ slug, websiteCount }) => slug === item.slug && !websiteCount));
-  if (empty.length) return `Ilham lists no websites in ${empty.map(item => `${item.slug} (${item.name})`).join(", ")} yet. ${browse}`;
-  return `No matches. Try one or two subject keywords in Arabic or English. ${browse}`;
+// Categories with a comparable user task, such as booking, for the ones that are small or empty.
+const related: Record<string, string[]> = {
+  healthcare: ["coaching"], education: ["coaching"], food: ["tourism"], retail: ["tourism", "culture"],
+};
+
+// Tell the agent when the catalogue is thin or part of the request went unmatched.
+function searchNote(input: {
+  categories: ReturnType<typeof countByCategory>;
+  query: string;
+  selected: Category | undefined;
+  total: number;
+  siteMatch: boolean;
+  unmatched: string[];
+}) {
+  const { categories, query, selected, total, siteMatch, unmatched } = input;
+  const wanted = selected ? [selected] : matchCategories(categories, query);
+  const empty = wanted.filter(item => categories.some(({ slug, websiteCount }) => slug === item.slug && !websiteCount));
+  const notes: string[] = [];
+  if (empty.length) notes.push(`Ilham lists no websites in ${empty.map(item => `${item.slug} (${item.name})`).join(", ")} yet.`);
+  else if (!total) notes.push("No matches. Try one or two subject keywords in Arabic or English. Style and mood are not searchable, so judge them from screenshots; use list_fonts for typefaces.");
+  if (total && unmatched.length && !siteMatch) notes.push(`These are broad category suggestions. Nothing matched: ${unmatched.slice(0, 8).join(", ")}.`);
+  if (total && total < 3) notes.push(`Only ${total} ${total === 1 ? "match" : "matches"}.`);
+  if (total < 3 || empty.length) {
+    const near = new Set(wanted.flatMap(item => related[item.slug] ?? []));
+    const alternatives = categories.filter(item => item.websiteCount && !wanted.some(({ slug }) => slug === item.slug))
+      .sort((a, b) => Number(near.has(b.slug)) - Number(near.has(a.slug)) || b.websiteCount - a.websiteCount)
+      .map(item => `${item.slug} (${item.websiteCount})`).join(", ");
+    if (alternatives) notes.push(`For more references, call search_inspiration with an empty query and a category that has a similar user task: ${alternatives}.`);
+  }
+  return notes.join(" ");
 }
 
 export function createServer(source: ReturnType<typeof createSource>, screenshotsEnabled = true) {
@@ -99,9 +118,18 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
     if (facet && !selected) {
       throw new SourceError(`Unknown category. Use one of: ${catalogue.categories.map(item => item.slug).join(", ")}.`, "UNKNOWN_CATEGORY");
     }
-    const matches = rank(catalogue.entries, query, selected || undefined, catalogue.entries.length);
-    const note = searchNote(countByCategory(catalogue.categories, catalogue.entries), query, selected || undefined, matches.length);
-    return { total: matches.length, results: matches.slice(0, count), ...(note ? { note } : {}) };
+    const ranked = rank(catalogue.entries, query, selected || undefined, catalogue.entries.length);
+    // A chosen category is a clear request, so show it even when the other words match nothing.
+    const matches = ranked.length || !selected ? ranked : rank(catalogue.entries, "", selected, catalogue.entries.length);
+    const unmatched = unmatchedTerms(matches, query);
+    const note = searchNote({
+      categories: countByCategory(catalogue.categories, catalogue.entries), query, selected: selected || undefined,
+      total: matches.length, siteMatch: matches.some(item => item.matchScope === "site"), unmatched,
+    });
+    return {
+      total: matches.length, results: matches.slice(0, count),
+      ...(unmatched.length ? { unmatchedTerms: unmatched } : {}), ...(note ? { note } : {}),
+    };
   }
 
   async function searchResult(query: string, facet: string | undefined, count: number, includeImages: boolean) {
@@ -136,13 +164,13 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
   }));
 
   server.registerTool("search_inspiration", {
-    description: "Find Arabic website designs by name, slug or category keywords. Use an empty query to browse.",
+    description: "Find Arabic website designs by name, slug or category keywords. Visual style, mood, and color are not indexed, so judge those from screenshots. Use an empty query to browse.",
     inputSchema: { query: z.string().trim().max(250).describe("Arabic or English keywords, or an empty string to browse"), category, limit, includeImages: includePreviews(false) },
     annotations,
   }, ({ query, category, limit, includeImages }) => result(() => searchResult(query, category, limit, includeImages)));
 
   server.registerTool("recommend_inspiration", {
-    description: "Shortlist Ilham references by matching a project brief against titles, categories and verified editorial topics, with screenshots of the top matches. Matched terms explain relevance.",
+    description: "Shortlist Ilham references by matching a project brief against titles, categories and verified editorial topics, with screenshots of the top matches. Matched and unmatched terms explain relevance.",
     inputSchema: { description: z.string().trim().min(1).max(1200).describe("Project brief with concrete industry and audience keywords"), category, limit, includeImages: includePreviews(true) },
     annotations,
   }, ({ description, category, limit, includeImages }) => result(() => searchResult(description, category, limit, includeImages)));

@@ -8,19 +8,19 @@ export function normalize(value: string) {
 
 // Query aids for existing Ilham facets. They are used only for ranking.
 const aliases: Record<string, string> = {
-  tourism: "travel hospitality hotel vacation سياحة سفر فنادق",
+  tourism: "travel hospitality hotel vacation سياحة سفر فندق فنادق",
   "real-estate": "property housing عقار اسكان",
-  tech: "technology startup software تقنية تكنولوجيا",
-  personal: "portfolio personal resume creator ملف شخصي معرض اعمال",
+  tech: "technology startup software ai تقنية تكنولوجيا ذكاء اصطناعي",
+  personal: "portfolio personal resume creator ملف شخصي معرض اعمال بورتفوليو مدونة",
   "finance-business": "finance business banking fintech مالية بنوك محاسبة",
-  coaching: "coaching mentorship training تدريب مدرب",
+  coaching: "coaching mentorship training courses تدريب مدرب دورة دورات",
   sas: "saas app apps web application dashboard تطبيق برمجيات لوحة تحكم",
-  agency: "agency studio consultant وكالة استوديو",
-  retail: "retail shop ecommerce commerce store shopping تجارة متجر تسوق",
-  food: "restaurant food cafe coffee roastery bakery مطعم طعام قهوة مقهى محمصة",
+  agency: "agency studio consultant وكالة وكالات استوديو",
+  retail: "retail shop ecommerce commerce store shopping تجارة متجر متاجر محل تسوق",
+  food: "restaurant food cafe coffee roastery bakery مطعم مطاعم طعام قهوة مقهى مقاهي كافيه كوفي محمصة",
   culture: "culture art music museum gallery فن ثقافة متحف",
-  education: "education course learning school university تعليم دراسة جامعة مدرسة",
-  healthcare: "health healthcare medical hospital clinic dental صحة طب مستشفى عيادة أسنان",
+  education: "education course courses learning school university تعليم دراسة جامعة مدرسة مدارس دورة دورات",
+  healthcare: "health healthcare medical hospital clinic dental dentist صحة صحي طب طبي طبيب مستشفى عيادة أسنان",
 };
 // Editorial search terms verified from each reference's published screenshot.
 const topics: ReadonlyMap<string, string> = new Map([
@@ -36,9 +36,10 @@ const topics: ReadonlyMap<string, string> = new Map([
 // Words that phrase a request without describing its subject.
 const stopWords = new Set(normalize(`
   a an and or for to with of in the i me my we our want need please make create design build
-  website site page landing arabic rtl
-  موقع تصميم عربي صفحة هبوط من في على لي لنا
-  صمم سوي سو ابني اعمل أنشئ برمج أبي أبغى أريد نريد
+  show see like examples references website websites site page landing arabic rtl
+  موقع مواقع إلكتروني تصميم عربي عربية صفحة هبوط مراجع أمثلة من في على مع عن قبل بعد أول
+  لي لنا له فيه يكون اللي الي بس شي شوي عندي عميل شركة شركات
+  صمم سوي سو ابني اعمل أنشئ برمج أبي أبغى ابغا أريد نريد أرغب ودي بدي عايز أشوف وريني عطني طلع
 `).split(" "));
 
 // Arabic attaches "and", "for", "in" and "the" to the next word: لمطعم, للعقارات, والمتجر.
@@ -64,34 +65,59 @@ function matchesName(words: Set<string>, forms: string[]) {
   return forms.some(form => words.has(form) || (form.length >= 4 && [...words].some(word => word.startsWith(form))));
 }
 
-function requestTerms(phrase: string) {
-  return [...new Set(phrase.split(" ").filter(word => word && !stopWords.has(word)))];
+// "Not like the sites AI makes" names what the user does not want. Skip to the end of the clause.
+const negated = /(?<=^|\s)(?:مو|مش|موب|ليس|not|without)\s[^،,.؛;!؟?\n]*/giu;
+
+function requestTerms(query: string) {
+  const phrase = normalize(query);
+  if (!phrase.includes(" ")) return phrase ? [phrase] : [];
+  const words = normalize(query.replace(negated, " ")).split(" ");
+  return [...new Set(words.filter(word => word && !wordForms(word).some(form => stopWords.has(form))))];
+}
+
+// عقاري, عقارية and عقارات share a stem. Only fixed vocabulary is stemmed; names stay exact.
+function stem(word: string) {
+  const base = word.replace(/(?:ات|يه|ي|ه)$/, "");
+  return base.length >= 3 ? base : word;
+}
+
+function stems(words: Iterable<string>) {
+  return new Set([...words].flatMap(word => [word, stem(word)]));
+}
+
+function hasSubject(words: Set<string>, term: string) {
+  return [...stems(wordForms(term))].some(form => words.has(form));
 }
 
 function categoryWords(category: Category | null) {
-  return category ? textWords(category.name, category.slug, aliases[category.slug] ?? "") : new Set<string>();
+  return category ? stems(textWords(category.name, category.slug, aliases[category.slug] ?? "")) : new Set<string>();
 }
 
 export function matchCategories(categories: Category[], query: string) {
-  const forms = requestTerms(normalize(query)).flatMap(wordForms);
+  const terms = requestTerms(query);
   return categories.filter(category => {
     const words = categoryWords(category);
-    return forms.some(form => words.has(form));
+    return terms.some(term => hasSubject(words, term));
   });
+}
+
+export function unmatchedTerms(matches: Array<{ matchedTerms: string[] }>, query: string) {
+  const matched = new Set(matches.flatMap(item => item.matchedTerms));
+  return requestTerms(query).filter(term => !matched.has(term));
 }
 
 export function rank(entries: Entry[], query: string, category: Category | undefined, limit: number) {
   const phrase = normalize(query);
-  const terms = requestTerms(phrase);
+  const terms = requestTerms(query);
   return entries.flatMap(entry => {
     if (category && category.slug !== entry.category?.slug) return [];
     const title = normalize(entry.name);
     const slug = normalize(entry.slug);
     const nameWords = textWords(title, slug);
     const facetWords = categoryWords(entry.category);
-    const topicWords = textWords(topics.get(entry.slug) ?? "");
-    const siteMatches = terms.filter(term => matchesName(nameWords, wordForms(term)) || wordForms(term).some(form => topicWords.has(form)));
-    const categoryMatches = terms.filter(term => !siteMatches.includes(term) && wordForms(term).some(form => facetWords.has(form)));
+    const topicWords = stems(textWords(topics.get(entry.slug) ?? ""));
+    const siteMatches = terms.filter(term => matchesName(nameWords, wordForms(term)) || hasSubject(topicWords, term));
+    const categoryMatches = terms.filter(term => !siteMatches.includes(term) && hasSubject(facetWords, term));
     const exact = Boolean(phrase && (title === phrase || slug === phrase));
     const score = (exact ? 20 : 0) + siteMatches.length * 4 + categoryMatches.length;
     const matchScope = siteMatches.length ? "site" : categoryMatches.length ? "category" : "browse";

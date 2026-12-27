@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Entry } from "../src/parse";
-import { rank } from "../src/search";
+import { matchCategories, rank, unmatchedTerms } from "../src/search";
 
 const names: Record<string, string> = {
   personal: "موقع شخصي", food: "مطاعم وكافيهات", "real-estate": "عقارات", retail: "متاجر",
@@ -43,6 +43,41 @@ describe("natural-language requests", () => {
     ["Design a website for a dental clinic", "sample-clinic"],
   ])("%s", (query, expected) => {
     expect(slugs(query)).toEqual([expected]);
+  });
+
+  // Requests that failed when people-style prompts were tried against the server.
+  it.each([
+    ["ودي بموقع لمحل عبايات في الرياض", "hboob"],
+    ["أبغى موقع لمتجري أبيع فيه عطور", "hboob"],
+    ["ابغى متجر عطور يكون شكله حلو ومرتب مو زي المواقع الي يسويها الذكاء الاصطناعي، وريني أمثلة قبل ما تبدأ", "hboob"],
+    ["موقع شركة تطوير عقاري في الرياض، فخم وهادي", "jalwaspaces"],
+    ["أرغب في تصميم موقع إلكتروني لشركة عقارية", "jalwaspaces"],
+    ["بدي صفحة لكافيه صغير", "thamra"],
+    ["صمّم لي موقع لكوفي شوب مختص في جدة، أبي أشوف مراجع عربية أول", "thamra"],
+    ["بورتفوليو", "whodesign-ma"],
+    ["مدونة شخصية", "whodesign-ma"],
+    ["مدارس", "sample-school"],
+    ["عيادات", "sample-clinic"],
+  ])("%s", (query, expected) => {
+    expect(slugs(query)[0]).toBe(expected);
+  });
+
+  it("links courses to both training and education", () => {
+    expect(slugs("صفحة هبوط لدورة تدريبية").sort()).toEqual(["salehrealestate", "sample-school"]);
+  });
+
+  it("keeps a one-word search for a common word", () => {
+    expect(rank([entry("ali", "علي أحمد", "personal")], "علي", undefined, 5)).toHaveLength(1);
+  });
+
+  it("reports subject words that nothing matched", () => {
+    const query = "صمّم متجر عطور";
+    expect(unmatchedTerms(rank(entries, query, undefined, 10), query)).toEqual(["عطور"]);
+  });
+
+  it("recognizes a category in a full sentence", () => {
+    const categories = entries.flatMap(item => item.category ?? []);
+    expect(matchCategories(categories, "موقع لعيادة تجميل وأسنان، يكون نظيف ويعطي ثقة").map(item => item.slug)).toEqual(["healthcare"]);
   });
 
   it("does not match a piece of a word", () => {

@@ -145,7 +145,7 @@ export function createSource(fetcher: typeof fetch = (input, init) => fetch(inpu
   async function checked(response: Response) {
     if (response.ok) return response;
     await response.body?.cancel();
-    if (response.status === 404 || response.status === 410) throw new SourceError("Ilham no longer lists this resource.", "NOT_FOUND");
+    if (response.status === 404 || response.status === 410) throw new SourceError("Ilham has no page for this slug. Use a slug returned by search_inspiration or list_fonts.", "NOT_FOUND");
     throw new SourceError(`Ilham returned HTTP ${response.status}. Try again later if the issue is temporary.`);
   }
 
