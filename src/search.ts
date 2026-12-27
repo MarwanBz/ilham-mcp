@@ -17,10 +17,10 @@ const aliases: Record<string, string> = {
   sas: "saas app apps web application dashboard تطبيق برمجيات لوحة تحكم",
   agency: "agency studio consultant وكالة استوديو",
   retail: "retail shop ecommerce commerce store shopping تجارة متجر تسوق",
-  food: "restaurant food cafe coffee bakery مطعم طعام قهوة مقهى",
+  food: "restaurant food cafe coffee roastery bakery مطعم طعام قهوة مقهى محمصة",
   culture: "culture art music museum gallery فن ثقافة متحف",
-  education: "education course learning school university تعليم دراسة جامعة",
-  healthcare: "health healthcare medical hospital clinic صحة طب مستشفى عيادة",
+  education: "education course learning school university تعليم دراسة جامعة مدرسة",
+  healthcare: "health healthcare medical hospital clinic dental صحة طب مستشفى عيادة أسنان",
 };
 // Editorial search terms verified from each reference's published screenshot.
 const topics: ReadonlyMap<string, string> = new Map([
@@ -33,7 +33,36 @@ const topics: ReadonlyMap<string, string> = new Map([
   ["preznta", "presentation presentations slides عروض تقديمية شرائح"],
 ]);
 
-const stopWords = new Set("a an and or for to with of in the website site design build arabic rtl موقع تصميم عربي نريد من في على".split(" "));
+// Words that phrase a request without describing its subject.
+const stopWords = new Set(normalize(`
+  a an and or for to with of in the i me my we our want need please make create design build
+  website site page landing arabic rtl
+  موقع تصميم عربي صفحة هبوط من في على لي لنا
+  صمم سوي سو ابني اعمل أنشئ برمج أبي أبغى أريد نريد
+`).split(" "));
+
+// Arabic attaches "and", "for", "in" and "the" to the next word: لمطعم, للعقارات, والمتجر.
+function wordForms(word: string) {
+  const forms = new Set([word]);
+  for (const base of word.startsWith("و") ? [word, word.slice(1)] : [word]) {
+    forms.add(base);
+    for (const prefix of ["ال", "لل", "بال", "ل", "ب"]) {
+      if (base.startsWith(prefix)) forms.add(base.slice(prefix.length));
+    }
+  }
+  return [...forms].filter(form => form === word || form.length >= 3);
+}
+
+function textWords(...values: string[]) {
+  return new Set(values.flatMap(value => normalize(value).split(" "))
+    .flatMap(word => [word, word.replace(/^و?(?:ال|لل)|^و/, "")]).filter(Boolean));
+}
+
+// Names also match on the start of a word, so "jalwa" finds "jalwaspaces". Short
+// terms need the whole word, or "me" and "لي" would match inside unrelated names.
+function matchesName(words: Set<string>, forms: string[]) {
+  return forms.some(form => words.has(form) || (form.length >= 4 && [...words].some(word => word.startsWith(form))));
+}
 
 export function rank(entries: Entry[], query: string, category: Category | undefined, limit: number) {
   const phrase = normalize(query);
@@ -42,11 +71,11 @@ export function rank(entries: Entry[], query: string, category: Category | undef
     if (category && category.slug !== entry.category?.slug) return [];
     const title = normalize(entry.name);
     const slug = normalize(entry.slug);
-    const facet = normalize([entry.category?.name, entry.category?.slug, aliases[entry.category?.slug ?? ""]].join(" "));
-    const facetWords = new Set(facet.split(" "));
-    const topicWords = new Set(normalize(topics.get(entry.slug) ?? "").split(" "));
-    const siteMatches = terms.filter(term => title.includes(term) || slug.includes(term) || topicWords.has(term) || (term.startsWith("و") && topicWords.has(term.slice(1))));
-    const categoryMatches = terms.filter(term => !siteMatches.includes(term) && facetWords.has(term));
+    const nameWords = textWords(title, slug);
+    const facetWords = textWords(entry.category?.name ?? "", entry.category?.slug ?? "", aliases[entry.category?.slug ?? ""] ?? "");
+    const topicWords = textWords(topics.get(entry.slug) ?? "");
+    const siteMatches = terms.filter(term => matchesName(nameWords, wordForms(term)) || wordForms(term).some(form => topicWords.has(form)));
+    const categoryMatches = terms.filter(term => !siteMatches.includes(term) && wordForms(term).some(form => facetWords.has(form)));
     const exact = Boolean(phrase && (title === phrase || slug === phrase));
     const score = (exact ? 20 : 0) + siteMatches.length * 4 + categoryMatches.length;
     const matchScope = siteMatches.length ? "site" : categoryMatches.length ? "category" : "browse";
