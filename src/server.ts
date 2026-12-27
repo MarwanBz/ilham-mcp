@@ -6,6 +6,7 @@ import { rtlGuidance, rtlTopicIds } from "../shared/rtl";
 import { origin, slugPattern, SourceError, type Category, type Entry } from "./parse";
 import { matchCategories, normalize, rank, rankFonts, searchGlossary, unmatchedTerms } from "./search";
 import type { createSource } from "./source";
+import { styleIds, stylesOf, type StyleId } from "./styles";
 
 const slug = z.string().trim().max(200).describe("Website slug returned by search, or its Ilham gallery URL");
 const fontSlug = z.string().trim().max(200).describe("Font slug returned by list_fonts, or its Ilham font URL");
@@ -27,6 +28,7 @@ const category = z.string().trim().min(1).max(80).optional().describe([
   "Choose the closest category yourself from what the user is building, because search only matches words. Every website in it is returned, best matches first. For a business with no category of its own, choose one with a similar user task.",
   "Slugs: sas (web apps, dashboards, platforms), coaching (training, consulting, session booking), agency (creative and marketing studios), personal (portfolios, freelancers, photographers), tech (technology and AI companies), culture (arts, events, magazines, nonprofits), finance-business (finance, investment, corporate), real-estate (property, architecture, interiors), tourism (travel, hospitality), retail (a few logistics and car businesses, no online shops yet), education (courses, schools), food (one entry), healthcare (none yet; try coaching for booking). Call list_categories for current counts.",
 ].join(" "));
+const styles = z.array(z.enum(styleIds)).max(4).optional().describe("Look, mood, or main colors the user wants, translated to these values. Only websites with at least one are returned, and those with more come first. Combine with category for a specific business, or omit category to search every website. Labels are Ilham MCP's own reading of each first screenshot");
 const limit = countUpTo(20, 8, "references");
 const annotations = { readOnlyHint: true, openWorldHint: true };
 const localAnnotations = { readOnlyHint: true, openWorldHint: false };
@@ -97,10 +99,10 @@ function searchNote(input: {
   const empty = wanted.filter(item => categories.some(({ slug, websiteCount }) => slug === item.slug && !websiteCount));
   const notes: string[] = [];
   if (empty.length) notes.push(`Ilham lists no websites in ${empty.map(item => `${item.slug} (${item.name})`).join(", ")} yet.`);
-  else if (!total) notes.push("No matches. Try one or two subject keywords in Arabic or English. Search matches names and categories, not style or mood. Use list_fonts for typefaces.");
+  else if (!total) notes.push("No matches. Try one or two subject keywords in Arabic or English. Use the styles field for a look, mood, or color, and list_fonts for typefaces.");
   const unranked = Boolean(selected && total && !anyMatch && unmatched.length);
   if (unranked) notes.push(`No website here matched the request's words (${unmatched.slice(0, 8).join(", ")}), so these are not ranked by relevance. Check the screenshots before suggesting them.`);
-  else if (total && unmatched.length && !siteMatch) notes.push(`These are broad category suggestions. Nothing matched: ${unmatched.slice(0, 8).join(", ")}.`);
+  else if (total && unmatched.length && !siteMatch) notes.push(`These match by category or style only. Nothing matched: ${unmatched.slice(0, 8).join(", ")}.`);
   if (total && total < 3) notes.push(`Only ${total} ${total === 1 ? "match" : "matches"}.`);
   if (total < 3 || empty.length || unranked || (!selected && unmatched.length)) {
     const near = new Set(wanted.flatMap(item => related[item.slug] ?? []));
@@ -114,31 +116,38 @@ function searchNote(input: {
 
 export function createServer(source: ReturnType<typeof createSource>, screenshotsEnabled = true) {
   const server = new McpServer({ name: "ilham-mcp", version: "1.0.0" }, {
-    instructions: "Discover Arabic-first website and typography references curated by Ilham. Start with recommend_inspiration and the category closest to the user's project; it shows screenshots of its top matches. You can also use search_inspiration for a name or keyword, list_fonts and get_font to explore Arabic fonts, lookup_design_term for bilingual design vocabulary, get_rtl_guidance for practical RTL checks, compare_references to compare two or three references, and view_screenshot to inspect visual evidence. Font, technology, and palette metadata is published by Ilham, while lookup_design_term and get_rtl_guidance are original Ilham MCP guidance; distinguish both from your own observations. Cite the Ilham gallery page for references you use and create original work.",
+    instructions: "Discover Arabic-first website and typography references curated by Ilham. Start with recommend_inspiration and the category closest to the user's project, plus styles when they describe a look or mood; it shows screenshots of its top matches. You can also use search_inspiration for a name or keyword, list_fonts and get_font to explore Arabic fonts, lookup_design_term for bilingual design vocabulary, get_rtl_guidance for practical RTL checks, compare_references to compare two or three references, and view_screenshot to inspect visual evidence. Font, technology, and palette metadata is published by Ilham, while style labels, lookup_design_term, and get_rtl_guidance are original Ilham MCP guidance; distinguish both from your own observations. Cite the Ilham gallery page for references you use and create original work.",
   });
 
-  async function search(query: string, facet: string | undefined, count: number) {
+  async function search(query: string, facet: string | undefined, wantedStyles: StyleId[] | undefined, count: number) {
     const catalogue = await source.catalogue();
     const selected = facet && catalogue.categories.find(item =>
       item.slug.toLowerCase() === facet.toLowerCase() || normalize(item.name) === normalize(facet));
     if (facet && !selected) {
       throw new SourceError(`Unknown category. Use one of: ${catalogue.categories.map(item => item.slug).join(", ")}.`, "UNKNOWN_CATEGORY");
     }
-    const matches = rank(catalogue.entries, query, selected || undefined, catalogue.entries.length);
+    const matches = rank(catalogue.entries, query, selected || undefined, catalogue.entries.length, wantedStyles);
     const unmatched = unmatchedTerms(matches, query);
     const note = searchNote({
       categories: countByCategory(catalogue.categories, catalogue.entries), query, selected: selected || undefined,
       total: matches.length, siteMatch: matches.some(item => item.matchScope === "site"),
       anyMatch: matches.some(item => item.matchedTerms.length), unmatched,
     });
+    const notes = note ? [note] : [];
+    if (wantedStyles?.length) {
+      // The catalogue grows without us, so say when a new website could not be considered.
+      const unlabelled = catalogue.entries.filter(entry => (!selected || entry.category?.slug === selected.slug) && !stylesOf(entry.slug).length).length;
+      if (!matches.length) notes.unshift(`No website ${selected ? `in ${selected.slug} ` : ""}is labelled ${wantedStyles.join(" or ")}. Try other styles${selected ? " or omit category" : ""}.`);
+      if (unlabelled) notes.push(`${unlabelled} ${unlabelled === 1 ? "website has" : "websites have"} no style labels yet and ${unlabelled === 1 ? "was" : "were"} left out.`);
+    }
     return {
       total: matches.length, results: matches.slice(0, count),
-      ...(unmatched.length ? { unmatchedTerms: unmatched } : {}), ...(note ? { note } : {}),
+      ...(unmatched.length ? { unmatchedTerms: unmatched } : {}), ...(notes.length ? { note: notes.join(" ") } : {}),
     };
   }
 
-  async function searchResult(query: string, facet: string | undefined, count: number, includeImages: boolean) {
-    const found = await search(query, facet, Math.min(count, 20));
+  async function searchResult(query: string, facet: string | undefined, wantedStyles: StyleId[] | undefined, count: number, includeImages: boolean) {
+    const found = await search(query, facet, wantedStyles, Math.min(count, 20));
     if (!includeImages || !screenshotsEnabled) return json(found);
     const images: ImageBlock[] = [];
     const previews: Array<{ slug: string; imagePosition: number; url: string }> = [];
@@ -169,16 +178,16 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
   }));
 
   server.registerTool("search_inspiration", {
-    description: "Find Arabic website designs by name, slug or category keywords. Visual style, mood, and color are not indexed, so judge those from screenshots. Use an empty query to browse.",
-    inputSchema: { query: z.string().trim().max(250).describe("Arabic or English keywords, or an empty string to browse"), category, limit, includeImages: includePreviews(false) },
+    description: "Find Arabic website designs by name, slug or category keywords. Pass styles to find a look, mood, or color. Use an empty query to browse.",
+    inputSchema: { query: z.string().trim().max(250).describe("Arabic or English keywords, or an empty string to browse"), category, styles, limit, includeImages: includePreviews(false) },
     annotations,
-  }, ({ query, category, limit, includeImages }) => result(() => searchResult(query, category, limit, includeImages)));
+  }, ({ query, category, styles, limit, includeImages }) => result(() => searchResult(query, category, styles, limit, includeImages)));
 
   server.registerTool("recommend_inspiration", {
-    description: "Shortlist Ilham references by matching a project brief against titles, categories and verified editorial topics, with screenshots of the top matches. Style and mood are not indexed, so judge them from the screenshots. Matched and unmatched terms explain relevance.",
-    inputSchema: { description: z.string().trim().min(1).max(1200).describe("Project brief with concrete industry and audience keywords"), category, limit, includeImages: includePreviews(true) },
+    description: "Shortlist Ilham references by matching a project brief against titles, categories and verified editorial topics, with screenshots of the top matches. Pass styles when the user describes a look, mood, or color. Matched and unmatched terms explain relevance.",
+    inputSchema: { description: z.string().trim().min(1).max(1200).describe("Project brief with concrete industry and audience keywords"), category, styles, limit, includeImages: includePreviews(true) },
     annotations,
-  }, ({ description, category, limit, includeImages }) => result(() => searchResult(description, category, limit, includeImages)));
+  }, ({ description, category, styles, limit, includeImages }) => result(() => searchResult(description, category, styles, limit, includeImages)));
 
   server.registerTool("get_website", {
     description: "Read an Ilham entry's published description, original website URL, fonts, technologies, palette, and screenshot indexes.",

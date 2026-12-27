@@ -54,6 +54,10 @@ it("speaks Streamable HTTP and returns structured tool output", async () => {
       total: 1, results: [{ slug: "sample-cafe", matchScope: "browse" }], unmatchedTerms: ["فخم", "وهادي"],
       note: expect.stringMatching(/not ranked by relevance.*sas \(1\)/),
     });
+    const unstyled = await client.callTool({ name: "search_inspiration", arguments: { query: "", styles: ["luxury"] } });
+    expect(unstyled.structuredContent).toMatchObject({ total: 0, note: expect.stringMatching(/luxury.*2 websites have no style labels yet/) });
+    const unknownStyle = await client.callTool({ name: "search_inspiration", arguments: { query: "", styles: ["fancy"] } });
+    expect(unknownStyle.isError).toBe(true);
     const unknown = await client.callTool({ name: "search_inspiration", arguments: { query: "", category: "restaurants" } });
     expect(unknown).toMatchObject({ isError: true, structuredContent: { error: { code: "UNKNOWN_CATEGORY", message: expect.stringContaining("food") } } });
     expect((await client.callTool({ name: "list_fonts", arguments: { query: "zxqv" } })).structuredContent).toHaveProperty("note");
