@@ -4,7 +4,7 @@ import { createSource } from "./source";
 
 interface Env {
   SCREENSHOTS_ENABLED: string;
-  MCP_RATE_LIMIT: { limit(input: { key: string; cost?: number }): Promise<{ success: boolean }> };
+  MCP_RATE_LIMIT: Pick<RateLimit, "limit">;
 }
 
 const source = createSource();
@@ -37,8 +37,8 @@ export default {
       return new Response("This endpoint uses stateless POST requests.", { status: 405, headers: { Allow: "POST" } });
     }
     const key = request.headers.get("CF-Connecting-IP") ?? "local";
-    if (!(await env.MCP_RATE_LIMIT.limit({ key, cost: await rateLimitCost(request) })).success) {
-      return new Response("Rate limit exceeded", { status: 429, headers: { "Retry-After": "60" } });
+    if (!(await env.MCP_RATE_LIMIT.limit({ key, delta: await rateLimitCost(request) })).success) {
+      return new Response("Rate limit exceeded. Wait 60 seconds, then retry.", { status: 429, headers: { "Retry-After": "60" } });
     }
     const server = createServer(source, env.SCREENSHOTS_ENABLED === "true");
     const transport = new WebStandardStreamableHTTPServerTransport({

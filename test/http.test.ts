@@ -84,3 +84,17 @@ it("rejects cross-origin and rate-limited requests", async () => {
   expect(response.status).toBe(429);
   expect(response.headers.get("Retry-After")).toBe("60");
 });
+
+it("charges image calls more of the caller's rate budget", async () => {
+  const limit = vi.fn(async (_input: { key: string; delta?: number }) => ({ success: false }));
+  const call = (name: string, args = {}) => worker.fetch(new Request(url, {
+    method: "POST", headers: { "CF-Connecting-IP": "192.0.2.1" },
+    body: JSON.stringify({ method: "tools/call", params: { name, arguments: args } }),
+  }), { ...env, MCP_RATE_LIMIT: { limit } });
+  await call("get_website");
+  await call("view_screenshot");
+  await call("compare_references", { includeImages: true });
+  expect(limit.mock.calls.map(([input]) => input)).toEqual([
+    { key: "192.0.2.1", delta: 1 }, { key: "192.0.2.1", delta: 5 }, { key: "192.0.2.1", delta: 3 },
+  ]);
+});

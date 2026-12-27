@@ -141,7 +141,7 @@ The local Streamable HTTP endpoint is `http://localhost:8787/mcp`. To use it rem
 
 ## Architecture and limits
 
-- [worker.ts](src/worker.ts) exposes a stateless Streamable HTTP MCP endpoint. It validates browser origins, accepts POST requests up to 16 KiB, and uses Cloudflare's per-IP rate limiting (60 requests per 60 seconds per Cloudflare location).
+- [worker.ts](src/worker.ts) exposes a stateless Streamable HTTP MCP endpoint. It validates browser origins, accepts POST requests up to 16 KiB, and uses Cloudflare's per-IP rate limiting (a budget of 120 per 60 seconds per Cloudflare location; `view_screenshot` spends 5, `compare_references` with images spends 3, and other calls spend 1).
 - [server.ts](src/server.ts) defines the Zod-validated tools. [search.ts](src/search.ts) ranks Arabic-normalized and English title, slug, and category matches. Recommendations use the same lexical ranker. Use a short query, or browse with an empty query and a category filter. Neither tool performs visual similarity search or scans every detail page.
 - [shared/glossary.ts](shared/glossary.ts) and [shared/rtl.ts](shared/rtl.ts) contain original bilingual vocabulary and RTL guidance used by `lookup_design_term`, `get_rtl_guidance`, and the public reference pages, separate from Ilham's published catalogue metadata.
 - [source.ts](src/source.ts) and [parse.ts](src/parse.ts) read the public rendered catalogue, detail, and font pages. The adapter checks robots, paces fetches per isolate, honors upstream backoff, applies timeouts and stream limits, and caches parsed metadata for 30 minutes per isolate. There's no persistent catalogue and no screenshot cache. Markup or catalogue pagination changes can reduce coverage and require adapter updates.
