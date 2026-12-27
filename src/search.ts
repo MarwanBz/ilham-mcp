@@ -132,6 +132,10 @@ function stylesFor(term: string) {
   return styleVocabulary.filter(({ words }) => hasSubject(words, term)).map(({ id }) => id);
 }
 
+export function hasStyleWord(query: string) {
+  return requestTerms(query).some(term => stylesFor(term).length);
+}
+
 // `styles` is an explicit choice, so it filters. Style words in the query only affect order,
 // unless they are all the request has.
 export function rank(entries: Entry[], query: string, category: Category | undefined, limit: number, styles: StyleId[] = []) {

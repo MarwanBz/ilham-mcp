@@ -4,7 +4,7 @@ import { z } from "zod";
 import { glossary, glossaryCategories, glossaryCategoryIds } from "../shared/glossary";
 import { rtlGuidance, rtlTopicIds } from "../shared/rtl";
 import { origin, slugPattern, SourceError, type Category, type Entry } from "./parse";
-import { matchCategories, normalize, rank, rankFonts, searchGlossary, unmatchedTerms } from "./search";
+import { hasStyleWord, matchCategories, normalize, rank, rankFonts, searchGlossary, unmatchedTerms } from "./search";
 import type { createSource } from "./source";
 import { styleIds, stylesOf, type StyleId } from "./styles";
 
@@ -134,11 +134,11 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
       anyMatch: matches.some(item => item.matchedTerms.length), unmatched,
     });
     const notes = note ? [note] : [];
-    if (wantedStyles?.length) {
+    if (wantedStyles?.length || (!selected && hasStyleWord(query))) {
       // The catalogue grows without us, so say when a new website could not be considered.
       const unlabelled = catalogue.entries.filter(entry => (!selected || entry.category?.slug === selected.slug) && !stylesOf(entry.slug).length).length;
-      if (!matches.length) notes.unshift(`No website ${selected ? `in ${selected.slug} ` : ""}is labelled ${wantedStyles.join(" or ")}. Try other styles${selected ? " or omit category" : ""}.`);
-      if (unlabelled) notes.push(`${unlabelled} ${unlabelled === 1 ? "website has" : "websites have"} no style labels yet and ${unlabelled === 1 ? "was" : "were"} left out.`);
+      if (wantedStyles?.length && !matches.length) notes.unshift(`No website ${selected ? `in ${selected.slug} ` : ""}is labelled ${wantedStyles.join(" or ")}. Try other styles${selected ? " or omit category" : ""}.`);
+      if (unlabelled) notes.push(`${unlabelled} ${unlabelled === 1 ? "website has" : "websites have"} no style labels yet, so this search may miss ${unlabelled === 1 ? "it" : "them"}.`);
     }
     return {
       total: matches.length, results: matches.slice(0, count),

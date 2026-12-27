@@ -56,6 +56,8 @@ it("speaks Streamable HTTP and returns structured tool output", async () => {
     });
     const unstyled = await client.callTool({ name: "search_inspiration", arguments: { query: "", styles: ["luxury"] } });
     expect(unstyled.structuredContent).toMatchObject({ total: 0, note: expect.stringMatching(/luxury.*2 websites have no style labels yet/) });
+    const typedStyle = await client.callTool({ name: "search_inspiration", arguments: { query: "فخم" } });
+    expect(typedStyle.structuredContent).toMatchObject({ total: 0, note: expect.stringContaining("2 websites have no style labels yet") });
     const unknownStyle = await client.callTool({ name: "search_inspiration", arguments: { query: "", styles: ["fancy"] } });
     expect(unknownStyle.isError).toBe(true);
     const unknown = await client.callTool({ name: "search_inspiration", arguments: { query: "", category: "restaurants" } });
