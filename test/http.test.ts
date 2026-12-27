@@ -159,16 +159,20 @@ it("shows preview images with recommendations and reports the ones that fail", a
     }));
     return client;
   };
-  const client = await connect("true");
-  const disabled = await connect("false");
+  const clients: Client[] = [];
   const types = (result: unknown) => (result as { content: Array<{ type: string }> }).content.map(item => item.type);
   try {
+    const client = await connect("true");
+    clients.push(client);
+    const disabled = await connect("false");
+    clients.push(disabled);
     const invoice = { name: "recommend_inspiration", arguments: { description: "فاتورة" } };
     const shown = await client.callTool(invoice);
     expect(types(shown)).toEqual(["text", "image"]);
     expect(shown.structuredContent).toMatchObject({ previews: [{ slug: "sample-invoice", imagePosition: 0 }] });
+    // Screenshots are read on demand and never kept.
     await client.callTool(invoice);
-    expect(imageRequests).toBe(1);
+    expect(imageRequests).toBe(2);
 
     expect(types(await client.callTool({ ...invoice, arguments: { ...invoice.arguments, includeImages: false } }))).toEqual(["text"]);
     expect(types(await client.callTool({ name: "search_inspiration", arguments: { query: "فاتورة" } }))).toEqual(["text"]);
@@ -179,8 +183,7 @@ it("shows preview images with recommendations and reports the ones that fail", a
     expect(missing.isError).toBeFalsy();
     expect(missing.structuredContent).toMatchObject({ results: [{ slug: "sample-cafe" }], previews: [], issues: [{ slug: "sample-cafe", stage: "image" }] });
   } finally {
-    await client.close();
-    await disabled.close();
+    await Promise.all(clients.map(item => item.close()));
     upstream.mockRestore();
   }
 }, 15_000);
