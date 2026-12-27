@@ -44,6 +44,19 @@ const stopWords = new Set(normalize(`
   صمم سوي سو ابني اعمل أنشئ برمج أبي أبغى ابغا أريد نريد أرغب ودي بدي عايز أشوف وريني عطني طلع
 `).split(" "));
 
+// Words worth trying against site names, but not worth reporting when nothing matches them.
+const fillerWords = new Set(normalize(`
+  could can would should you your help something nice good great best new modern this that it is are be have has
+  very just also firm company business owner client customers users people using use called name
+  لو سمحت ممكن تكفى رجاء شكرا هلا مرحبا السلام عليكم يا اخي انا احنا نحن انت هو هي هم هذا هذه هذي ذا كذا
+  ان انه انها كان كانت يكون تكون يصير راح سوف قد كل كله جدا مره كثير اكثر زياده غير بدون حق حقي حقنا تبع
+  و او ثم حتى لما عشان علشان لان اذا بعدين الان اليوم وين كيف وش ايش شنو ايه هل فيها فيهم به بها منه منها
+  محتاج محتاجين نحتاج احتاج ابدا يعطي تعطي يعطيني عطنا سوا يسوي نسوي اعطني اقترح اختار شف شوف نشوف اشوف قارن
+  شي شيء حاجه اشياء مثل زي مشابه مشابهه كويس حلوين جميل جميله ممتاز افضل احسن احلى مميز جديد خاص خاصه صغير كبير مختص
+  مكتب محل مشروع مشروعي مشروعنا نشاط نشاطي شغلي عملاء عميل زبائن زبون ناس اسم اسمه يعرض نعرض يبيع نبيع ابيع
+  الرياض جده الدمام الخبر مكه المدينه السعوديه دبي ابوظبي الامارات الكويت قطر الدوحه البحرين عمان القاهره مصر عمّان الاردن بيروت لبنان المغرب
+`).split(" "));
+
 // Arabic attaches "and", "for", "in" and "the" to the next word: لمطعم, للعقارات, والمتجر.
 function wordForms(word: string) {
   const forms = new Set([word]);
@@ -106,7 +119,7 @@ export function matchCategories(categories: Category[], query: string) {
 
 export function unmatchedTerms(matches: Array<{ matchedTerms: string[] }>, query: string) {
   const matched = new Set(matches.flatMap(item => item.matchedTerms));
-  return requestTerms(query).filter(term => !matched.has(term));
+  return requestTerms(query).filter(term => !matched.has(term) && !wordForms(term).some(form => fillerWords.has(form)));
 }
 
 export function rank(entries: Entry[], query: string, category: Category | undefined, limit: number) {

@@ -95,6 +95,13 @@ describe("natural-language requests", () => {
     expect(unmatchedTerms(rank(entries, query, undefined, 10), query)).toEqual(["عطور"]);
   });
 
+  it("leaves filler and place names out of the unmatched words", () => {
+    const query = "ابغى متجر عطور في الرياض يكون شكله حلو ومرتب مو زي المواقع الي يسويها الذكاء الاصطناعي، وريني أمثلة قبل ما تبدأ";
+    expect(unmatchedTerms(rank(entries, query, undefined, 10), query)).toEqual(["عطور"]);
+    expect(unmatchedTerms([], "محتاجين موقع لمكتب محاماة، يكون نظيف ويعطي ثقة للعملاء، لو سمحت")).toEqual(["محاماه", "نظيف", "ثقه"]);
+    expect(unmatchedTerms([], "Could you please help me build something nice for my law firm")).toEqual(["law"]);
+  });
+
   it("recognizes a category in a full sentence", () => {
     const categories = entries.flatMap(item => item.category ?? []);
     expect(matchCategories(categories, "موقع لعيادة تجميل وأسنان، يكون نظيف ويعطي ثقة").map(item => item.slug)).toEqual(["healthcare"]);
