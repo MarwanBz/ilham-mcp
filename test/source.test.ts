@@ -29,7 +29,7 @@ function fakeFetch(assets: Record<string, () => Response> = {}) {
 describe("Ilham extraction and search", () => {
   it("extracts categories and matches Arabic diacritics and English category keywords", () => {
     const { entries, categories } = parseCatalogue(home);
-    expect(categories.map(item => item.slug)).toEqual(["sas", "food"]);
+    expect(categories.map(item => item.slug)).toEqual(["sas", "food", "healthcare"]);
     expect(rank(entries, "فاتورة", undefined, 1)[0]?.slug).toBe("sample-invoice");
     expect(rank(entries, "restaurant website", undefined, 1)[0]?.matchedTerms).toEqual(["restaurant"]);
     expect(rank(entries, "", categories[0], 10)).toHaveLength(1);

@@ -3,8 +3,8 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { glossary, glossaryCategories, glossaryCategoryIds } from "../shared/glossary";
 import { rtlGuidance, rtlTopicIds } from "../shared/rtl";
-import { origin, slugPattern, SourceError } from "./parse";
-import { normalize, rank, rankFonts, searchGlossary } from "./search";
+import { origin, slugPattern, SourceError, type Category, type Entry } from "./parse";
+import { matchCategories, normalize, rank, rankFonts, searchGlossary } from "./search";
 import type { createSource } from "./source";
 
 const slug = z.string().trim().max(200).describe("Website slug returned by search, or its Ilham gallery URL");
@@ -63,6 +63,23 @@ async function result(work: () => Promise<CallToolResult>): Promise<CallToolResu
   }
 }
 
+function countByCategory(categories: Category[], entries: Entry[]) {
+  return categories.map(item => ({ ...item, websiteCount: entries.filter(entry => entry.category?.slug === item.slug).length }));
+}
+
+// Short or empty results should tell the agent whether the catalogue is thin or the query is off.
+function searchNote(categories: ReturnType<typeof countByCategory>, query: string, selected: Category | undefined, total: number) {
+  if (total >= 3) return undefined;
+  const alternatives = categories.filter(item => item.websiteCount && item.slug !== selected?.slug)
+    .sort((a, b) => b.websiteCount - a.websiteCount).map(item => `${item.slug} (${item.websiteCount})`).join(", ");
+  const browse = `For more references, call search_inspiration with an empty query and a category that has a similar user task: ${alternatives}.`;
+  if (total) return `Only ${total} ${total === 1 ? "match" : "matches"}. ${browse}`;
+  const empty = (selected ? [selected] : matchCategories(categories, query))
+    .filter(item => categories.some(({ slug, websiteCount }) => slug === item.slug && !websiteCount));
+  if (empty.length) return `Ilham lists no websites in ${empty.map(item => `${item.slug} (${item.name})`).join(", ")} yet. ${browse}`;
+  return `No matches. Try one or two subject keywords in Arabic or English. ${browse}`;
+}
+
 export function createServer(source: ReturnType<typeof createSource>, screenshotsEnabled = true) {
   const server = new McpServer({ name: "ilham-mcp", version: "1.0.0" }, {
     instructions: "Discover Arabic-first website and typography references curated by Ilham. Use search_inspiration or recommend_inspiration to find websites, list_fonts and get_font to explore Arabic fonts, lookup_design_term for bilingual design vocabulary, get_rtl_guidance for practical RTL checks, compare_references to compare two or three references, and view_screenshot to inspect visual evidence. Font, technology, and palette metadata is published by Ilham, while lookup_design_term and get_rtl_guidance are original Ilham MCP guidance; distinguish both from your own observations. Cite the Ilham gallery page for references you use and create original work.",
@@ -72,32 +89,33 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
     const catalogue = await source.catalogue();
     const selected = facet && catalogue.categories.find(item =>
       item.slug.toLowerCase() === facet.toLowerCase() || normalize(item.name) === normalize(facet));
-    if (facet && !selected) throw new SourceError("Unknown category. Call list_categories for current category slugs.", "UNKNOWN_CATEGORY");
-    return rank(catalogue.entries, query, selected || undefined, count);
+    if (facet && !selected) {
+      throw new SourceError(`Unknown category. Use one of: ${catalogue.categories.map(item => item.slug).join(", ")}.`, "UNKNOWN_CATEGORY");
+    }
+    const matches = rank(catalogue.entries, query, selected || undefined, catalogue.entries.length);
+    const note = searchNote(countByCategory(catalogue.categories, catalogue.entries), query, selected || undefined, matches.length);
+    return { total: matches.length, results: matches.slice(0, count), ...(note ? { note } : {}) };
   }
 
   server.registerTool("list_categories", {
-    description: "List Ilham's available website categories with Arabic names and stable slugs.",
+    description: "List Ilham's website categories with Arabic names, stable slugs, and how many websites each one has.",
     inputSchema: {}, annotations,
-  }, () => result(async () => json({ categories: (await source.catalogue()).categories })));
+  }, () => result(async () => {
+    const { categories, entries } = await source.catalogue();
+    return json({ totalWebsites: entries.length, categories: countByCategory(categories, entries) });
+  }));
 
   server.registerTool("search_inspiration", {
     description: "Find Arabic website designs by name, slug or category keywords. Use an empty query to browse.",
     inputSchema: { query: z.string().trim().max(250).describe("Arabic or English keywords, or an empty string to browse"), category, limit },
     annotations,
-  }, ({ query, category, limit }) => result(async () => json({ results: await search(query, category, Math.min(limit, 20)) })));
+  }, ({ query, category, limit }) => result(async () => json(await search(query, category, Math.min(limit, 20)))));
 
   server.registerTool("recommend_inspiration", {
     description: "Shortlist Ilham references by matching a project brief against titles, categories and verified editorial topics. Matched terms explain relevance.",
     inputSchema: { description: z.string().trim().min(1).max(1200).describe("Project brief with concrete industry and audience keywords"), category, limit },
     annotations,
-  }, ({ description, category, limit }) => result(async () => {
-    const results = await search(description, category, Math.min(limit, 20));
-    return json({
-      results,
-      ...(results.length ? {} : { note: "No lexical matches. Try a specific industry keyword or browse a category with search_inspiration." }),
-    });
-  }));
+  }, ({ description, category, limit }) => result(async () => json(await search(description, category, Math.min(limit, 20)))));
 
   server.registerTool("get_website", {
     description: "Read an Ilham entry's published description, original website URL, fonts, technologies, palette, and screenshot indexes.",
@@ -113,7 +131,11 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
     annotations,
   }, ({ query, limit }) => result(async () => {
     const all = await source.fonts();
-    return json({ totalFonts: all.length, fonts: rankFonts(all, query, Math.min(limit, 50)) });
+    const fonts = rankFonts(all, query, Math.min(limit, 50));
+    return json({
+      totalFonts: all.length, fonts,
+      ...(fonts.length ? {} : { note: "No font matches. Font names use Latin letters, such as \"kufi\" or \"plex\". Use an empty query for the most-used fonts." }),
+    });
   }));
 
   server.registerTool("get_font", {
@@ -131,11 +153,13 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
     annotations: localAnnotations,
   }, ({ query, category, limit }) => result(async () => {
     const pool = category ? glossary.filter(term => term.category === category) : glossary;
+    const terms = searchGlossary(pool, query, Math.min(limit, 50));
     return json({
       origin: "Ilham MCP",
       categories: glossaryCategories,
       totalTerms: pool.length,
-      terms: searchGlossary(pool, query, Math.min(limit, 50)),
+      terms,
+      ...(terms.length ? {} : { note: `No term matches. Use an empty query with limit ${pool.length} to browse every term.` }),
     });
   }));
 

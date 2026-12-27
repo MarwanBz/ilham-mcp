@@ -2,6 +2,7 @@
 export const home = `<main>
 <a href="/category/sas/">تطبيقات ويب</a>
 <a href="/category/food/">مطاعم وكافيهات</a>
+<a href="/category/healthcare/">صحة</a>
 <a class="card" href="/websites/sample-invoice/">
   <img src="https://ilham.b-cdn.net/screenshots/sample.webp"><h2>فَاتورة</h2>
   <span class="t-chip-label">تطبيقات ويب</span>

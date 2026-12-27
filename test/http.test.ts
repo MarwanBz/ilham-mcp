@@ -34,7 +34,22 @@ it("speaks Streamable HTTP and returns structured tool output", async () => {
     ]);
     expect(toolNames).toEqual(toolDocs.map(tool => tool.name).sort());
     const result = await client.callTool({ name: "search_inspiration", arguments: { query: "فاتورة" } });
-    expect(result.structuredContent).toMatchObject({ results: [{ slug: "sample-invoice" }] });
+    expect(result.structuredContent).toMatchObject({
+      total: 1, results: [{ slug: "sample-invoice" }], note: expect.stringContaining("Only 1 match"),
+    });
+    expect((await client.callTool({ name: "list_categories", arguments: {} })).structuredContent).toMatchObject({
+      totalWebsites: 2, categories: [{ slug: "sas", websiteCount: 1 }, { slug: "food", websiteCount: 1 }, { slug: "healthcare", websiteCount: 0 }],
+    });
+    const emptyCategory = await client.callTool({ name: "recommend_inspiration", arguments: { description: "صمّم موقع لعيادة أسنان" } });
+    expect(emptyCategory.structuredContent).toMatchObject({
+      total: 0, results: [], note: expect.stringContaining("no websites in healthcare"),
+    });
+    const noMatch = await client.callTool({ name: "search_inspiration", arguments: { query: "zxqv" } });
+    expect(noMatch.structuredContent).toMatchObject({ note: expect.stringMatching(/No matches.*sas \(1\), food \(1\)/) });
+    const unknown = await client.callTool({ name: "search_inspiration", arguments: { query: "", category: "restaurants" } });
+    expect(unknown).toMatchObject({ isError: true, structuredContent: { error: { code: "UNKNOWN_CATEGORY", message: expect.stringContaining("food") } } });
+    expect((await client.callTool({ name: "list_fonts", arguments: { query: "zxqv" } })).structuredContent).toHaveProperty("note");
+    expect((await client.callTool({ name: "lookup_design_term", arguments: { query: "zxqv" } })).structuredContent).toHaveProperty("note");
     const fonts = await client.callTool({ name: "list_fonts", arguments: { query: "sample" } });
     expect(fonts.structuredContent).toMatchObject({ totalFonts: 2, fonts: [{ slug: "sample-sans" }] });
     const font = await client.callTool({ name: "get_font", arguments: { slug: "sample-sans" } });

@@ -64,15 +64,31 @@ function matchesName(words: Set<string>, forms: string[]) {
   return forms.some(form => words.has(form) || (form.length >= 4 && [...words].some(word => word.startsWith(form))));
 }
 
+function requestTerms(phrase: string) {
+  return [...new Set(phrase.split(" ").filter(word => word && !stopWords.has(word)))];
+}
+
+function categoryWords(category: Category | null) {
+  return category ? textWords(category.name, category.slug, aliases[category.slug] ?? "") : new Set<string>();
+}
+
+export function matchCategories(categories: Category[], query: string) {
+  const forms = requestTerms(normalize(query)).flatMap(wordForms);
+  return categories.filter(category => {
+    const words = categoryWords(category);
+    return forms.some(form => words.has(form));
+  });
+}
+
 export function rank(entries: Entry[], query: string, category: Category | undefined, limit: number) {
   const phrase = normalize(query);
-  const terms = [...new Set(phrase.split(" ").filter(word => word && !stopWords.has(word)))];
+  const terms = requestTerms(phrase);
   return entries.flatMap(entry => {
     if (category && category.slug !== entry.category?.slug) return [];
     const title = normalize(entry.name);
     const slug = normalize(entry.slug);
     const nameWords = textWords(title, slug);
-    const facetWords = textWords(entry.category?.name ?? "", entry.category?.slug ?? "", aliases[entry.category?.slug ?? ""] ?? "");
+    const facetWords = categoryWords(entry.category);
     const topicWords = textWords(topics.get(entry.slug) ?? "");
     const siteMatches = terms.filter(term => matchesName(nameWords, wordForms(term)) || wordForms(term).some(form => topicWords.has(form)));
     const categoryMatches = terms.filter(term => !siteMatches.includes(term) && wordForms(term).some(form => facetWords.has(form)));
