@@ -23,7 +23,10 @@ function toSlug(value: string, section: "websites" | "fonts") {
   return slug;
 }
 
-const category = z.string().trim().min(1).max(80).optional().describe("Ilham category slug or Arabic name from list_categories");
+const category = z.string().trim().min(1).max(80).optional().describe([
+  "Choose the closest category yourself from what the user is building, because search only matches words. Every website in it is returned, best matches first. For a business with no category of its own, choose one with a similar user task.",
+  "Slugs: sas (web apps, dashboards, platforms), coaching (training, consulting, session booking), agency (creative and marketing studios), personal (portfolios, freelancers, photographers), tech (technology and AI companies), culture (arts, events, magazines, nonprofits), finance-business (finance, investment, corporate), real-estate (property, architecture, interiors), tourism (travel, hospitality), retail (shops), education (courses, schools), food (restaurants, cafés), healthcare (clinics).",
+].join(" "));
 const limit = countUpTo(20, 8, "references");
 const annotations = { readOnlyHint: true, openWorldHint: true };
 const localAnnotations = { readOnlyHint: true, openWorldHint: false };
@@ -93,22 +96,22 @@ function searchNote(input: {
   const empty = wanted.filter(item => categories.some(({ slug, websiteCount }) => slug === item.slug && !websiteCount));
   const notes: string[] = [];
   if (empty.length) notes.push(`Ilham lists no websites in ${empty.map(item => `${item.slug} (${item.name})`).join(", ")} yet.`);
-  else if (!total) notes.push("No matches. Try one or two subject keywords in Arabic or English. Style and mood are not searchable, so judge them from screenshots; use list_fonts for typefaces.");
+  else if (!total) notes.push("No matches. Try one or two subject keywords in Arabic or English. Search matches names and categories, not style or mood. Use list_fonts for typefaces.");
   if (total && unmatched.length && !siteMatch) notes.push(`These are broad category suggestions. Nothing matched: ${unmatched.slice(0, 8).join(", ")}.`);
   if (total && total < 3) notes.push(`Only ${total} ${total === 1 ? "match" : "matches"}.`);
-  if (total < 3 || empty.length) {
+  if (total < 3 || empty.length || (!selected && unmatched.length)) {
     const near = new Set(wanted.flatMap(item => related[item.slug] ?? []));
     const alternatives = categories.filter(item => item.websiteCount && !wanted.some(({ slug }) => slug === item.slug))
       .sort((a, b) => Number(near.has(b.slug)) - Number(near.has(a.slug)) || b.websiteCount - a.websiteCount)
       .map(item => `${item.slug} (${item.websiteCount})`).join(", ");
-    if (alternatives) notes.push(`For more references, call search_inspiration with an empty query and a category that has a similar user task: ${alternatives}.`);
+    if (alternatives) notes.push(`If these do not fit, call again with the closest category for this user, chosen by meaning or by a similar user task: ${alternatives}.`);
   }
   return notes.join(" ");
 }
 
 export function createServer(source: ReturnType<typeof createSource>, screenshotsEnabled = true) {
   const server = new McpServer({ name: "ilham-mcp", version: "1.0.0" }, {
-    instructions: "Discover Arabic-first website and typography references curated by Ilham. Start with recommend_inspiration, which shows screenshots of its top matches, or use search_inspiration for a name or keyword, list_fonts and get_font to explore Arabic fonts, lookup_design_term for bilingual design vocabulary, get_rtl_guidance for practical RTL checks, compare_references to compare two or three references, and view_screenshot to inspect visual evidence. Font, technology, and palette metadata is published by Ilham, while lookup_design_term and get_rtl_guidance are original Ilham MCP guidance; distinguish both from your own observations. Cite the Ilham gallery page for references you use and create original work.",
+    instructions: "Discover Arabic-first website and typography references curated by Ilham. Start with recommend_inspiration and the category closest to the user's project; it shows screenshots of its top matches. You can also use search_inspiration for a name or keyword, list_fonts and get_font to explore Arabic fonts, lookup_design_term for bilingual design vocabulary, get_rtl_guidance for practical RTL checks, compare_references to compare two or three references, and view_screenshot to inspect visual evidence. Font, technology, and palette metadata is published by Ilham, while lookup_design_term and get_rtl_guidance are original Ilham MCP guidance; distinguish both from your own observations. Cite the Ilham gallery page for references you use and create original work.",
   });
 
   async function search(query: string, facet: string | undefined, count: number) {
@@ -118,9 +121,7 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
     if (facet && !selected) {
       throw new SourceError(`Unknown category. Use one of: ${catalogue.categories.map(item => item.slug).join(", ")}.`, "UNKNOWN_CATEGORY");
     }
-    const ranked = rank(catalogue.entries, query, selected || undefined, catalogue.entries.length);
-    // A chosen category is a clear request, so show it even when the other words match nothing.
-    const matches = ranked.length || !selected ? ranked : rank(catalogue.entries, "", selected, catalogue.entries.length);
+    const matches = rank(catalogue.entries, query, selected || undefined, catalogue.entries.length);
     const unmatched = unmatchedTerms(matches, query);
     const note = searchNote({
       categories: countByCategory(catalogue.categories, catalogue.entries), query, selected: selected || undefined,

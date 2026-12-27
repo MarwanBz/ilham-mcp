@@ -66,6 +66,22 @@ describe("natural-language requests", () => {
     expect(slugs("صفحة هبوط لدورة تدريبية").sort()).toEqual(["salehrealestate", "sample-school"]);
   });
 
+  it.each([
+    ["مش عايز موقع زي الوكالات عايز مطعم", ["thamra"]],
+    ["ما أبغى متجر، أبغى موقع شخصي", ["whodesign-ma"]],
+    ["منصة ومركز للبيع", []],
+    ["مشاريع سكنية وشقق للبيع", ["jalwaspaces"]],
+  ])("%s", (query, expected) => {
+    expect(slugs(query)).toEqual(expected);
+  });
+
+  it("returns a whole category with the best matches first", () => {
+    const retail = entries.find(item => item.slug === "hboob")!.category!;
+    const shops = [entry("cars", "سيارات", "retail"), entry("hboob", "هبوب", "retail")];
+    expect(rank(shops, "هبوب عطور", retail, 5).map(item => [item.slug, item.matchScope]))
+      .toEqual([["hboob", "site"], ["cars", "browse"]]);
+  });
+
   it("keeps a one-word search for a common word", () => {
     expect(rank([entry("ali", "علي أحمد", "personal")], "علي", undefined, 5)).toHaveLength(1);
   });

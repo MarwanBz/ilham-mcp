@@ -8,17 +8,17 @@ export function normalize(value: string) {
 
 // Query aids for existing Ilham facets. They are used only for ranking.
 const aliases: Record<string, string> = {
-  tourism: "travel hospitality hotel vacation سياحة سفر فندق فنادق",
-  "real-estate": "property housing عقار اسكان",
+  tourism: "travel hospitality hotel vacation سياحة سفر فندق فنادق رحلة رحلات تخييم",
+  "real-estate": "property housing عقار اسكان سكني شقة شقق فلل",
   tech: "technology startup software ai تقنية تكنولوجيا ذكاء اصطناعي",
   personal: "portfolio personal resume creator ملف شخصي معرض اعمال بورتفوليو مدونة",
-  "finance-business": "finance business banking fintech مالية بنوك محاسبة",
+  "finance-business": "finance business banking fintech مالية بنوك محاسبة استثمار تداول أسهم",
   coaching: "coaching mentorship training courses تدريب مدرب دورة دورات",
   sas: "saas app apps web application dashboard تطبيق برمجيات لوحة تحكم",
   agency: "agency studio consultant وكالة وكالات استوديو",
   retail: "retail shop ecommerce commerce store shopping تجارة متجر متاجر محل تسوق",
-  food: "restaurant food cafe coffee roastery bakery مطعم مطاعم طعام قهوة مقهى مقاهي كافيه كوفي محمصة",
-  culture: "culture art music museum gallery فن ثقافة متحف",
+  food: "restaurant food cafe coffee roastery bakery مطعم مطاعم طعام قهوة مقهى مقاهي كافيه كوفي محمصة مخبز حلويات",
+  culture: "culture art music museum gallery فن فني فنان معرض معارض ثقافة متحف",
   education: "education course courses learning school university تعليم دراسة جامعة مدرسة مدارس دورة دورات",
   healthcare: "health healthcare medical hospital clinic dental dentist صحة صحي طب طبي طبيب مستشفى عيادة أسنان",
 };
@@ -38,6 +38,7 @@ const stopWords = new Set(normalize(`
   a an and or for to with of in the i me my we our want need please make create design build
   show see like examples references website websites site page landing arabic rtl
   موقع مواقع إلكتروني تصميم عربي عربية صفحة هبوط مراجع أمثلة من في على مع عن قبل بعد أول
+  منصة مركز بيع حضور دراسات خدمات شكله حلو حلوة مرتب زي ما تبدأ يعطي شوب
   لي لنا له فيه يكون اللي الي بس شي شوي عندي عميل شركة شركات
   صمم سوي سو ابني اعمل أنشئ برمج أبي أبغى ابغا أريد نريد أرغب ودي بدي عايز أشوف وريني عطني طلع
 `).split(" "));
@@ -65,8 +66,9 @@ function matchesName(words: Set<string>, forms: string[]) {
   return forms.some(form => words.has(form) || (form.length >= 4 && [...words].some(word => word.startsWith(form))));
 }
 
-// "Not like the sites AI makes" names what the user does not want. Skip to the end of the clause.
-const negated = /(?<=^|\s)(?:مو|مش|موب|ليس|not|without)\s[^،,.؛;!؟?\n]*/giu;
+// "Not like the sites AI makes" names what the user does not want. Skip to the end of the clause or the next "I want".
+const wants = "(?:[أا]بي|[أا]بغ[ىاي]|[أا]ريد|ودي|بدي|عايز|want|need)";
+const negated = new RegExp(`(?<=^|\\s)(?:(?:ما|لا|مو|مش|موب)\\s+${wants}|don't\\s+${wants}|مو|مش|موب|ليس|not|without)\\s(?:(?!\\s${wants}\\s)[^،,.؛;!؟?\\n])*`, "giu");
 
 function requestTerms(query: string) {
   const phrase = normalize(query);
@@ -121,7 +123,8 @@ export function rank(entries: Entry[], query: string, category: Category | undef
     const exact = Boolean(phrase && (title === phrase || slug === phrase));
     const score = (exact ? 20 : 0) + siteMatches.length * 4 + categoryMatches.length;
     const matchScope = siteMatches.length ? "site" : categoryMatches.length ? "category" : "browse";
-    return score || !phrase ? [{
+    // A chosen category is a clear request, so its other websites follow the matches.
+    return score || !phrase || category ? [{
       ...entry,
       matchedTerms: terms.filter(term => siteMatches.includes(term) || categoryMatches.includes(term)),
       matchScope,

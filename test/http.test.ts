@@ -46,7 +46,7 @@ it("speaks Streamable HTTP and returns structured tool output", async () => {
       total: 0, results: [], note: expect.stringContaining("no websites in healthcare"),
     });
     const noMatch = await client.callTool({ name: "search_inspiration", arguments: { query: "zxqv" } });
-    expect(noMatch.structuredContent).toMatchObject({ note: expect.stringMatching(/No matches.*sas \(1\), food \(1\)/) });
+    expect(noMatch.structuredContent).toMatchObject({ note: expect.stringMatching(/No matches.*closest category.*sas \(1\), food \(1\)/) });
     const mixed = await client.callTool({ name: "search_inspiration", arguments: { query: "مقهى داخل عيادة" } });
     expect(mixed.structuredContent).toMatchObject({ total: 1, note: expect.stringContaining("no websites in healthcare") });
     const withinCategory = await client.callTool({ name: "search_inspiration", arguments: { query: "فخم وهادي", category: "food" } });
