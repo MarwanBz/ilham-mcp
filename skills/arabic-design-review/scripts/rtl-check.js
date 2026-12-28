@@ -2,6 +2,8 @@
 (() => {
   const arabic = /[\u0620-\u064A\u066E-\u06D3]/;
   const found = { errors: new Map(), warnings: new Map() };
+  const mostlyArabic = text => (text.match(new RegExp(arabic, "g")) ?? []).length > (text.match(/[a-z]/gi) ?? []).length;
+  const blocks = new Set();
   const describe = element => {
     const id = element.id ? `#${element.id}` : "";
     const classes = [...element.classList].slice(0, 2).map(name => `.${name}`).join("");
@@ -28,16 +30,22 @@
     if (style.visibility === "hidden") continue;
     // A leading plus sign moves to the wrong side unless the number is isolated. The number is
     // often alone in a link, so check it before skipping text without Arabic.
-    if (style.direction === "rtl" && /\+\d[\d\s()-]{6,}/.test(own)) add("warnings", "Phone number not isolated", element, "wrap it in <bdi dir=\"ltr\">");
+    if (style.direction === "rtl" && /\+[\d٠-٩۰-۹][\d٠-٩۰-۹\s()-]{6,}/.test(own)) add("warnings", "Phone number not isolated", element, "wrap it in <bdi dir=\"ltr\">");
     if (!arabic.test(own)) continue;
     checked += 1;
     const size = parseFloat(style.fontSize);
     const lines = Math.round(box.height / (parseFloat(style.lineHeight) || size * 1.2));
     const words = own.split(/\s+/).length;
 
-    // An English sentence may quote Arabic, and <bdi> picks its own direction.
-    const mostlyArabic = own.match(/[\u0620-\u064A\u066E-\u06D3]/g).length > (own.match(/[a-z]/gi) ?? []).length;
-    if (style.direction === "ltr" && style.display !== "inline" && mostlyArabic && element.tagName !== "BDI") add("errors", "Arabic text in an LTR block", element, "direction: ltr");
+    // Judge the whole block, because the Arabic may sit in an inline span. <bdi> picks its own
+    // direction, and an English sentence that quotes Arabic is fine.
+    let block = element;
+    while (getComputedStyle(block).display === "inline" && block.parentElement) block = block.parentElement;
+    if (!blocks.has(block) && !element.closest("bdi") && getComputedStyle(block).direction === "ltr" && mostlyArabic(block.innerText)) {
+      blocks.add(block);
+      const startsArabic = arabic.test(block.innerText.match(/\p{L}/u)?.[0] ?? "");
+      add(startsArabic ? "errors" : "warnings", "Arabic text in an LTR block", block, "direction: ltr");
+    }
     if (parseFloat(style.letterSpacing)) add("errors", "Letter spacing on Arabic", element, `letter-spacing: ${style.letterSpacing}`);
     if (style.fontStyle === "italic") add("warnings", "Italic Arabic", element, "font-style: italic");
     if (style.textAlign === "left" && style.direction === "rtl" && words > 3) add("warnings", "Arabic aligned to the left", element, "text-align: left");
@@ -48,8 +56,9 @@
     if (size < 12) add("warnings", "Very small Arabic text", element, `font-size: ${style.fontSize}`);
   }
 
-  if (checked) {
-    if (getComputedStyle(root).direction !== "rtl") add("warnings", "Page direction is not RTL", root, `dir="${root.dir}"`);
+  // A bilingual page may keep an LTR root and mark only its Arabic sections.
+  if (mostlyArabic(document.body.innerText)) {
+    if (root.dir !== "rtl" && document.body.dir !== "rtl") add("warnings", "Arabic page without dir=\"rtl\"", root, `dir="${root.dir}"`);
     if (!/^ar\b/i.test(root.lang)) add("warnings", "Page language is not Arabic", root, `lang="${root.lang}"`);
   }
   for (const input of document.querySelectorAll("input[type=email], input[type=tel], input[type=url]")) {

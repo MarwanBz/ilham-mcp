@@ -44,6 +44,6 @@ Give the exact element and the exact change. Separate **measured**, **seen in a 
 
 ## 5. Fix and verify
 
-If the user asked for fixes, change the smallest thing that solves the cause: set `dir` and `lang` at the root before patching elements, and prefer logical properties over RTL overrides. Follow the project's design system. Then repeat steps 1 and 2 and show before and after.
+If the user asked for fixes, change the smallest thing that solves the cause: set `dir` and `lang` once, on the root of an Arabic page or on the Arabic section of a bilingual one, before patching elements, and prefer logical properties over RTL overrides. Follow the project's design system. Then repeat steps 1 and 2 and show before and after.
 
 If the `ilham` MCP server is connected, `get_rtl_guidance` explains each rule, and `recommend_inspiration` finds real Arabic websites to compare with.

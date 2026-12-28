@@ -10,5 +10,7 @@ it("provides complete bilingual RTL guidance topics", () => {
 });
 
 it("keeps the advice sent with every recommendation short", () => {
+  expect(arabicDesignAdvice).toHaveLength(7);
+  expect(arabicDesignAdvice.every(rule => rule.trim())).toBe(true);
   expect(arabicDesignAdvice.join(" ").length).toBeLessThan(1000);
 });
