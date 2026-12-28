@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Entry } from "../src/parse";
 import { matchCategories, rank, unmatchedTerms } from "../src/search";
+import { labelledSlugs, styleIds, stylesOf } from "../src/styles";
 
 const names: Record<string, string> = {
   personal: "موقع شخصي", food: "مطاعم وكافيهات", "real-estate": "عقارات", retail: "متاجر",
@@ -129,5 +130,51 @@ describe("natural-language requests", () => {
   it("ignores an attached prefix in the site name too", () => {
     const agency = entry("contentpower", "قوة المحتوى للتسويق");
     expect(rank([...entries, agency], "وكالة تسويق في جدة", undefined, 5)[0]).toMatchObject({ slug: "contentpower", matchedTerms: ["تسويق"] });
+  });
+});
+
+describe("style search", () => {
+  const styled = [
+    entry("daftra", "دفترة", "finance-business"),
+    entry("jalwaspaces", "مساحات جلوة", "real-estate"),
+    entry("mashhad", "مشهد", "real-estate"),
+    entry("hend-beauty", "هند", "coaching"),
+    entry("new-site", "موقع جديد", "real-estate"),
+  ];
+  const find = (query: string, styles: typeof styleIds[number][] = []) => rank(styled, query, undefined, 10, styles);
+
+  it("uses only known styles, once per website", () => {
+    for (const slug of labelledSlugs) {
+      const styles = stylesOf(slug);
+      expect(styles.filter(style => !styleIds.includes(style)), slug).toEqual([]);
+      expect(new Set(styles).size, slug).toBe(styles.length);
+      expect(styles.includes("dark") && styles.includes("light"), slug).toBe(false);
+    }
+  });
+
+  it.each(["موقع فخم", "أبي شي أفخم شوي", "موقع بفخامة", "luxury website"])("understands %s", query => {
+    expect(find(query).map(item => item.slug).sort()).toEqual(["hend-beauty", "jalwaspaces", "mashhad"]);
+    expect(find(query)[0]).toMatchObject({ matchScope: "style" });
+  });
+
+  it("puts the right subject in the right style first", () => {
+    const results = find("شركة عقارية فخمة وألوانها داكنة");
+    expect(results.map(item => item.slug)).toEqual(["jalwaspaces", "mashhad", "new-site", "hend-beauty"]);
+    expect(unmatchedTerms(results, "شركة عقارية فخمة وألوانها داكنة")).toEqual([]);
+  });
+
+  it("keeps only websites with a requested style, closest first", () => {
+    expect(find("عقارات", ["luxury", "dark"]).map(item => [item.slug, item.matchedStyles]))
+      .toEqual([["jalwaspaces", ["luxury", "dark"]], ["mashhad", ["luxury"]], ["hend-beauty", ["luxury"]]]);
+    expect(find("", ["playful"])).toEqual([]);
+  });
+
+  it("puts a full style match above a loose category word", () => {
+    const shops = [entry("desert-master", "ديزرت", "retail"), entry("hend-beauty", "هند", "coaching")];
+    expect(rank(shops, "متجر عطور", undefined, 5, ["luxury", "black", "gold"])[0]?.slug).toBe("hend-beauty");
+  });
+
+  it("ignores a style the user rejects", () => {
+    expect(find("موقع عقارات مو فخم").map(item => item.matchedStyles)).toEqual([[], [], []]);
   });
 });

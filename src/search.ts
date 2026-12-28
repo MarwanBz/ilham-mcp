@@ -1,5 +1,6 @@
 import type { GlossaryTerm } from "../shared/glossary";
 import type { Category, Entry, Font } from "./parse";
+import { styleIds, stylesOf, styleWords, type StyleId } from "./styles";
 
 export function normalize(value: string) {
   return value.normalize("NFKD").toLowerCase().replace(/\p{Mark}|ـ/gu, "")
@@ -40,6 +41,7 @@ const stopWords = new Set(normalize(`
   موقع مواقع إلكتروني تصميم عربي عربية صفحة هبوط مراجع أمثلة من في على مع عن قبل بعد أول
   منصة مركز بيع حضور دراسات خدمات شكله حلو حلوة مرتب زي ما تبدأ يعطي شوب
   نرغب إنشاء بدنا بل لكن but
+  لون لونه ألوان ألوانه ألوانها شكل ستايل أسلوب طابع color colors style look feel mood
   لي لنا له فيه يكون اللي الي بس شي شوي عندي عميل شركة شركات
   صمم سوي سو ابني اعمل أنشئ برمج أبي أبغى ابغا أريد نريد أرغب ودي بدي عايز أشوف وريني عطني طلع
 `).split(" "));
@@ -124,11 +126,28 @@ export function unmatchedTerms(matches: Array<{ matchedTerms: string[] }>, query
   return requestTerms(query).filter(term => !matched.has(term) && !wordForms(term).some(form => fillerWords.has(form)));
 }
 
-export function rank(entries: Entry[], query: string, category: Category | undefined, limit: number) {
+const styleVocabulary = styleIds.map(id => ({ id, words: stems(textWords(id, styleWords[id] ?? "")) }));
+
+function stylesFor(term: string) {
+  return styleVocabulary.filter(({ words }) => hasSubject(words, term)).map(({ id }) => id);
+}
+
+export function hasStyleWord(query: string) {
+  return requestTerms(query).some(term => stylesFor(term).length);
+}
+
+// `styles` is an explicit choice, so it filters. Style words in the query only affect order,
+// unless they are all the request has.
+export function rank(entries: Entry[], query: string, category: Category | undefined, limit: number, styles: StyleId[] = []) {
   const phrase = normalize(query);
   const terms = requestTerms(query);
+  const termStyles = new Map(terms.map(term => [term, stylesFor(term)]));
+  const wanted = [...new Set([...styles, ...[...termStyles.values()].flat()])];
   return entries.flatMap(entry => {
     if (category && category.slug !== entry.category?.slug) return [];
+    const entryStyles = stylesOf(entry.slug);
+    if (styles.length && !styles.some(style => entryStyles.includes(style))) return [];
+    const matchedStyles = wanted.filter(style => entryStyles.includes(style));
     const title = normalize(entry.name);
     const slug = normalize(entry.slug);
     const nameWords = textWords(title, slug);
@@ -136,17 +155,21 @@ export function rank(entries: Entry[], query: string, category: Category | undef
     const topicWords = stems(textWords(topics.get(entry.slug) ?? ""));
     const siteMatches = terms.filter(term => matchesName(nameWords, wordForms(term)) || hasSubject(topicWords, term));
     const categoryMatches = terms.filter(term => !siteMatches.includes(term) && hasSubject(facetWords, term));
+    const styleMatches = terms.filter(term => termStyles.get(term)!.some(style => entryStyles.includes(style)));
     const exact = Boolean(phrase && (title === phrase || slug === phrase));
     const score = (exact ? 20 : 0) + siteMatches.length * 4 + categoryMatches.length;
-    const matchScope = siteMatches.length ? "site" : categoryMatches.length ? "category" : "browse";
+    const matchScope = siteMatches.length ? "site" : categoryMatches.length ? "category" : matchedStyles.length ? "style" : "browse";
     // A chosen category is a clear request, so its other websites follow the matches.
-    return score || !phrase || category ? [{
+    return score || matchedStyles.length || !phrase || category ? [{
       ...entry,
-      matchedTerms: terms.filter(term => siteMatches.includes(term) || categoryMatches.includes(term)),
+      matchedTerms: terms.filter(term => siteMatches.includes(term) || categoryMatches.includes(term) || styleMatches.includes(term)),
+      styles: entryStyles,
+      matchedStyles,
       matchScope,
       score,
     }] : [];
-  }).sort((a, b) => Number(b.matchScope === "site") - Number(a.matchScope === "site") || b.score - a.score).slice(0, limit)
+  }).sort((a, b) => Number(b.matchScope === "site") - Number(a.matchScope === "site") || (styles.length ? 0 : Number(b.score > 0) - Number(a.score > 0))
+    || b.matchedStyles.length - a.matchedStyles.length || b.score - a.score).slice(0, limit)
     .map(({ score: _score, ...entry }) => entry);
 }
 

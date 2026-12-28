@@ -57,8 +57,8 @@ export const toolDocs: ToolDoc[] = [
     name: "search_inspiration",
     group: "discovery",
     origin: "ilham",
-    summaryAr: "يبحث في عناوين المواقع وتصنيفاتها بكلمات عربية أو إنجليزية، ويعرض سبب المطابقة لكل نتيجة. اترك الاستعلام فارغًا لتصفّح تصنيف.",
-    summaryEn: "Find references by Arabic or English keywords; an empty query browses a category.",
+    summaryAr: "يبحث في عناوين المواقع وتصنيفاتها بكلمات عربية أو إنجليزية، ويصفّيها حسب الطابع أو اللون مثل فخم أو هادئ، ويعرض سبب المطابقة لكل نتيجة. اترك الاستعلام فارغًا لتصفّح الدليل أو تصنيف محدد.",
+    summaryEn: "Find references by Arabic or English keywords, style, or color; an empty query browses the catalogue or a category.",
     example: "{\"query\":\"نشرة\",\"limit\":1}",
   },
   {
