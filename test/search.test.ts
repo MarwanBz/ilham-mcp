@@ -187,6 +187,7 @@ describe("style search", () => {
   it("needs at least half of several styles", () => {
     const sites = [entry("nashra", "نشرة"), entry("hend-beauty", "هند"), entry("raseel", "رسيل")];
     expect(rank(sites, "", undefined, 5, ["luxury", "minimal", "calm", "gold"]).map(item => item.slug)).toEqual(["raseel", "nashra", "hend-beauty"]);
+    expect(rank(sites, "", undefined, 5, ["gold", "gold", "minimal"]).map(item => item.slug)).toContain("nashra");
     expect(rank(sites, "", undefined, 5, ["luxury", "purple", "red", "gold"]).map(item => item.slug)).toEqual(["hend-beauty", "raseel"]);
   });
 

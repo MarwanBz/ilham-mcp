@@ -25,7 +25,7 @@ function toSlug(value: string, section: "websites" | "fonts") {
 }
 
 const category = z.string().trim().min(1).max(80).optional().describe([
-  "Choose the closest category yourself from what the user is building, because search only matches words. Every website in it counts toward total, best matches first. For a business with no category of its own, choose one with a similar user task.",
+  "Choose the closest category yourself from what the user is building, because search only matches words. Every website in it is a match, best first, unless styles narrow it. For a business with no category of its own, choose one with a similar user task.",
   "Slugs: sas (web apps, dashboards, platforms), coaching (training, consulting, session booking), agency (creative and marketing studios), personal (portfolios, freelancers, photographers), tech (technology and AI companies), culture (arts, events, magazines, nonprofits), finance-business (finance, investment, corporate), real-estate (property, architecture, interiors), tourism (travel, hospitality), retail (a few logistics and car businesses, no online shops yet), education (courses, schools), food (one entry), healthcare (none yet; try coaching for booking). Call list_categories for current counts.",
 ].join(" "));
 const styles = z.array(z.enum(styleIds)).max(4).optional().describe("Look, mood, or main colors the user wants, translated to these values. Only websites with at least half of them are returned, closest first. Combine with category for a specific business, or omit category to search every website. Labels are Ilham MCP's own reading of each first screenshot");
@@ -134,7 +134,7 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
       anyMatch: matches.some(item => item.matchedTerms.length), unmatched,
     });
     const notes = note ? [note] : [];
-    if (matches.length && mentionsFonts(query)) notes.push("For typefaces, call list_fonts.");
+    if (mentionsFonts(query) && !note?.includes("list_fonts")) notes.push("For typefaces, call list_fonts.");
     if (wantedStyles?.length || (!selected && hasStyleWord(query))) {
       // The catalogue grows without us, so say when a new website could not be considered.
       const unlabelled = catalogue.entries.filter(entry => (!selected || entry.category?.slug === selected.slug) && !stylesOf(entry.slug).length).length;

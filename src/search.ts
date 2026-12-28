@@ -145,6 +145,7 @@ export function hasStyleWord(query: string) {
 // `styles` is an explicit choice, so it filters. Style words in the query only affect order,
 // unless they are all the request has.
 export function rank(entries: Entry[], query: string, category: Category | undefined, limit: number, styles: StyleId[] = []) {
+  styles = [...new Set(styles)];
   const phrase = normalize(query);
   const terms = requestTerms(query);
   const termStyles = new Map(terms.map(term => [term, stylesFor(term)]));
