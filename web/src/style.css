@@ -24,7 +24,7 @@ a:focus-visible, button:focus-visible, pre:focus-visible { outline: 2px solid va
 
 .site-header { border-bottom: 1px solid var(--line); }
 .header-inner { min-height: 75px; display: flex; justify-content: space-between; align-items: center; gap: 20px; }
-.wordmark { font-size: 37px; font-weight: 700; letter-spacing: -.06em; line-height: 1; width: max-content; }
+.wordmark { font-size: 37px; font-weight: 700; line-height: 1; width: max-content; }
 .wordmark span { margin-inline-start: 2px; }
 .header-inner nav { display: flex; align-items: center; gap: 28px; font-weight: 500; font-size: 15px; }
 nav a, figcaption a, .site-footer p a { display: inline-flex; gap: 4px; align-items: center; }
@@ -38,7 +38,7 @@ nav a:hover, figcaption a:hover, .site-footer p a:hover { text-decoration: under
 
 .hero { display: grid; grid-template-columns: 1.25fr 1fr; gap: 62px; align-items: center; padding-block: 63px 57px; border-bottom: 1px solid var(--line); }
 .product-label { width: max-content; color: var(--accent); font-size: 13px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; margin-bottom: 14px; }
-.hero h1 { font-size: clamp(41px, 5.9vw, 76px); line-height: 1.15; font-weight: 700; letter-spacing: -.045em; margin-block: 0 16px; }
+.hero h1 { font-size: clamp(41px, 5.9vw, 76px); line-height: 1.15; font-weight: 700; margin-block: 0 16px; }
 .hero h1 bdi { display: inline-block; font-size: .71em; letter-spacing: -.025em; vertical-align: .04em; }
 .intro { max-width: 510px; color: var(--muted); font-size: 19px; line-height: 1.7; margin-bottom: 21px; }
 .install-link { padding-inline: 17px; height: 42px; border-radius: 6px; }
@@ -52,7 +52,7 @@ nav a:hover, figcaption a:hover, .site-footer p a:hover { text-decoration: under
 .reference figcaption a { color: var(--ink); font-weight: 600; }
 
 .doc-section { display: grid; gap: 16px; padding-block: 32px 37px; border-bottom: 1px solid var(--line); scroll-margin-top: 12px; }
-.section-heading h2 { font-size: 36px; font-weight: 700; letter-spacing: -.03em; line-height: 1.1; }
+.section-heading h2 { font-size: 36px; font-weight: 700; line-height: 1.1; }
 .section-heading p { margin-top: 6px; color: var(--muted); font-size: 16px; }
 .install-panel { background: var(--surface); border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
 .client-tabs { display: flex; gap: 2px; padding-inline: 14px; overflow-x: auto; border-bottom: 1px solid var(--line); }

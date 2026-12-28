@@ -44,6 +44,7 @@ it("speaks Streamable HTTP and returns structured tool output", async () => {
     const emptyCategory = await client.callTool({ name: "recommend_inspiration", arguments: { description: "صمّم موقع لعيادة أسنان" } });
     expect(emptyCategory.structuredContent).toMatchObject({
       total: 0, results: [], note: expect.stringContaining("no websites in healthcare"),
+      arabicDesignAdvice: expect.arrayContaining([expect.stringContaining("letter-spacing")]),
     });
     const noMatch = await client.callTool({ name: "search_inspiration", arguments: { query: "zxqv" } });
     expect(noMatch.structuredContent).toMatchObject({ note: expect.stringMatching(/No matches.*similar user task.*sas \(1\), food \(1\)/) });
