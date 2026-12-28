@@ -174,6 +174,22 @@ describe("style search", () => {
     expect(rank(shops, "متجر عطور", undefined, 5, ["luxury", "black", "gold"])[0]?.slug).toBe("hend-beauty");
   });
 
+  it.each([
+    ["مشتل نباتات وورد", []],
+    ["مربط خيل عربية اصيلة", []],
+    ["موقع وردي ناعم", ["pink", "calm"]],
+    ["ألوان وردية", ["pink"]],
+  ])("reads only real style words in %s", (query, expected) => {
+    const site = [entry("hayaa-zaydan", "حياة", "coaching"), entry("diriyah", "الدرعية", "coaching")];
+    expect(rank(site, query, site[0]!.category!, 5)[0]?.matchedStyles.sort()).toEqual([...expected].sort());
+  });
+
+  it("needs at least half of several styles", () => {
+    const sites = [entry("nashra", "نشرة"), entry("hend-beauty", "هند"), entry("raseel", "رسيل")];
+    expect(rank(sites, "", undefined, 5, ["luxury", "minimal", "calm", "gold"]).map(item => item.slug)).toEqual(["raseel", "nashra", "hend-beauty"]);
+    expect(rank(sites, "", undefined, 5, ["luxury", "purple", "red", "gold"]).map(item => item.slug)).toEqual(["hend-beauty", "raseel"]);
+  });
+
   it("ignores a style the user rejects", () => {
     expect(find("موقع عقارات مو فخم").map(item => item.matchedStyles)).toEqual([[], [], []]);
   });
