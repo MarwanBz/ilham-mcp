@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { glossary, glossaryCategories, glossaryCategoryIds } from "../shared/glossary";
-import { rtlGuidance, rtlTopicIds } from "../shared/rtl";
+import { arabicDesignAdvice, rtlGuidance, rtlTopicIds } from "../shared/rtl";
 import { origin, slugPattern, SourceError, type Category, type Entry } from "./parse";
 import { purposeIds, purposesOf, type PurposeId } from "./purposes";
 import { hasPurposeWord, hasStyleWord, matchCategories, mentionsFonts, normalize, rank, rankFonts, searchGlossary, unmatchedTerms } from "./search";
@@ -161,8 +161,8 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
     };
   }
 
-  async function searchResult(request: Request) {
-    const found = await search(request);
+  async function searchResult(request: Request, extra: Record<string, unknown> = {}) {
+    const found = { ...await search(request), ...extra };
     if (!request.includeImages || !screenshotsEnabled) return json(found);
     const images: ImageBlock[] = [];
     const previews: Array<{ slug: string; imagePosition: number; url: string }> = [];
@@ -202,7 +202,7 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
     description: "Shortlist Ilham references by matching a project brief against titles, purposes, styles, and categories, with screenshots of the top matches. Pass purposes for the kind of business, and styles when the user describes a look, mood, or color. Matched and unmatched terms explain relevance.",
     inputSchema: { description: z.string().trim().min(1).max(1200).describe("Project brief with concrete industry and audience keywords"), purposes, styles, category, limit, includeImages: includePreviews(true) },
     annotations,
-  }, ({ description, ...request }) => result(() => searchResult({ ...request, query: description })));
+  }, ({ description, ...request }) => result(() => searchResult({ ...request, query: description }, { arabicDesignAdvice })));
 
   server.registerTool("get_website", {
     description: "Read an Ilham entry's published description, original website URL, fonts, technologies, palette, and screenshot indexes.",

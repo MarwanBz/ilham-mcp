@@ -189,3 +189,15 @@ export const rtlGuidance: readonly RtlTopic[] = [
     ],
   },
 ];
+
+// Sent with every recommendation, because many clients never show server instructions to the
+// model. Limited to what agents most often get wrong when they build an Arabic page.
+export const arabicDesignAdvice = [
+  "Set lang=\"ar\" and dir=\"rtl\" on the root, and use logical CSS (margin-inline-start, text-align: start) instead of left and right.",
+  "Never add letter-spacing to Arabic, positive or negative. It breaks the joined letters.",
+  "Give Arabic body text a line height of about 1.6 to 1.8, and more room than Latin in headings.",
+  "Load a real Arabic typeface with the weights you use. Do not use italics or uppercase styling for Arabic.",
+  "Wrap phone numbers, prices, emails, and Latin names in <bdi>, with dir=\"ltr\" for phone numbers and emails.",
+  "Mirror back, next, and send arrows, but not logos, clocks, or media controls.",
+  "Write the copy in Arabic from the start instead of translating it, and test with long, real text at 390 px wide.",
+] as const;

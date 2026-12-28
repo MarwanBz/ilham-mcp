@@ -9,7 +9,7 @@ import { Button } from "./components/ui/button";
 import { CopyButton } from "./components/copy-button";
 import { SiteFooter, SiteHeader } from "./components/site-chrome";
 import { TiltedCard } from "./components/tilted-card";
-import { mcpEndpoint } from "./config";
+import { mcpEndpoint, skillsCommand } from "./config";
 import "./style.css";
 
 const clients: Array<{ id: string; name: string; guide: string; code: string; deeplink?: string }> = [
@@ -118,6 +118,7 @@ export function App() {
           </Tabs.Content>)}
         </Tabs.Root>
         <div className="endpoint"><div><span>رابط <bdi lang="en">MCP server</bdi></span><code dir="ltr">{mcpEndpoint}</code></div><CopyButton value={mcpEndpoint} label="نسخ الرابط" /></div>
+        <div className="endpoint"><div><span>مهارتان لوكيلك: وحدة تختار المراجع، والثانية تراجع صفحتك العربية وتصلح أخطاءها</span><code dir="ltr">{skillsCommand}</code></div><CopyButton value={skillsCommand} label="نسخ الأمر" /></div>
       </section>
 
       <section id="example" className="doc-section" aria-labelledby="example-title">

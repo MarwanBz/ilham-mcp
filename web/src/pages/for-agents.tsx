@@ -2,7 +2,7 @@ import { ArrowUpLeft, Terminal } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { CopyButton } from "../components/copy-button";
 import { SiteFooter, SiteHeader } from "../components/site-chrome";
-import { mcpEndpoint } from "../config";
+import { mcpEndpoint, skillsCommand } from "../config";
 
 const quickCommands = [
   `codex mcp add ilham --url ${mcpEndpoint}`,
@@ -116,6 +116,10 @@ export function ForAgentsPage() {
         <div className="endpoint">
           <div><span>MCP endpoint</span><code dir="ltr">{mcpEndpoint}</code></div>
           <CopyButton value={mcpEndpoint} language="en" label="Copy endpoint" />
+        </div>
+        <div className="endpoint">
+          <div><span>Skills: find references, and review an Arabic page for RTL mistakes</span><code dir="ltr">{skillsCommand}</code></div>
+          <CopyButton value={skillsCommand} language="en" label="Copy command" />
         </div>
         <div className="code-block">
           <div className="code-toolbar"><Terminal size={17} aria-hidden="true" /><CopyButton value={quickCommands} language="en" label="Copy commands" /></div>

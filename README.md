@@ -40,15 +40,20 @@ Add the server to `.cursor/mcp.json` in your project or `~/.cursor/mcp.json` for
 }
 ```
 
-### Install the skill
+### Install the skills
 
-Copy the entire [ilham-inspiration](skills/ilham-inspiration/) directory into the project skill directory for your client. Keep the directory name and its `SKILL.md` together.
+```sh
+npx skills add MarwanBz/ilham-mcp
+```
 
-| Client | Project skill directory |
+The [skills CLI](https://github.com/vercel-labs/skills) installs them in the right folder for Codex, Claude Code, Cursor, and other clients.
+
+| Skill | What it does |
 | --- | --- |
-| Codex | `.agents/skills/` |
-| Claude Code | `.claude/skills/` |
-| Cursor | `.cursor/skills/` |
+| [ilham-inspiration](skills/ilham-inspiration/) | Finds and compares Arabic references, then drafts an original direction. Needs the MCP server. |
+| [arabic-design-review](skills/arabic-design-review/) | Checks a finished page for Arabic and RTL mistakes, then fixes them. Works without the MCP server. |
+
+To install by hand, copy a skill's whole directory into `.agents/skills/` (Codex), `.claude/skills/` (Claude Code), or `.cursor/skills/` (Cursor).
 
 Example agent request → “Use Ilham to find three Arabic SaaS references for an invoicing landing page. Inspect the screenshots, compare the Arabic type hierarchy and RTL reading order, and draft an original design direction.”
 
@@ -59,8 +64,8 @@ All tools are read-only. Text tools return a JSON text block and the same object
 | Tool | What it does |
 | --- | --- |
 | `list_categories` | Every Ilham website category with its stable slug, Arabic name, page URL, and `websiteCount`, plus `totalWebsites`. A category can have zero websites. Call it first to discover browse facets; `category` arguments on other tools accept the slug or the Arabic name. |
-| `search_inspiration` | Find websites by title, slug, category keyword, or purpose; an empty `query` browses the whole catalogue. `category` filters to one slug or Arabic name (unknown values fail with `UNKNOWN_CATEGORY`); `limit` is 1–20, default 8. The response carries `total` matches, `unmatchedTerms` for subject words that no result matched, and a `note` when results are few, broad, or missing because a category is empty. Matching is lexical, so agents should pass `purposes`: up to four values for what the website does, such as `gifts`, `podcast`, `logistics`, or `booking`. A purpose searches every category, because Ilham files each website under one, and `styles` then only affect the order: after name matches, websites with the closest look come first. To browse a `category`, every site in that category then counts toward `total`, with word matches first and unmatched sites marked `matchScope: "browse"`. `results` holds at most `limit` of them. `styles` takes up to four values such as `luxury`, `calm`, `dark`, or `green`, and without `purposes` it returns only websites with at least half of them, closest first. Style words in the query, such as «فخم», work too. Each result lists its `purposes`, `matchedPurposes`, `styles`, and `matchedStyles`. These labels are Ilham MCP's own reading of each first screenshot in December 2026, not Ilham data. `includeImages: true` attaches previews of the top three results, as in `recommend_inspiration`. Each result is a full entry with `matchedTerms` and `matchScope` — `site` for title or slug hits, `purpose` for what the website does, `category` for broader category-only suggestions, `style` for a look without a subject match, `browse` for empty queries — and site-level matches always sort ahead of category-level ones, so you can tell a targeted hit from a broad suggestion. |
-| `recommend_inspiration` | One-call shortlist from a project brief, using the same ranker as `search_inspiration`, so concrete industry and audience keywords work best. `description` takes 1–1200 characters; `purposes`, `styles`, `category`, and `limit` behave as in search. `total` and `note` work as in search. The first screenshot of the top three results is attached as native images, with `previews` mapping each slug to its `imagePosition` and `issues` listing any that failed; pass `includeImages: false` for text only. Results are leads to inspect, not a verified fit. |
+| `search_inspiration` | Find websites by title, slug, category keyword, or purpose; an empty `query` browses the whole catalogue. `category` filters to one slug or Arabic name (unknown values fail with `UNKNOWN_CATEGORY`); `limit` is 1–20, default 8. The response carries `total` matches, `unmatchedTerms` for subject words that no result matched, and a `note` when results are few, broad, or missing because a category is empty. Matching is lexical, so agents should pass `purposes`: up to four values for what the website does, such as `gifts`, `podcast`, `logistics`, or `booking`. A purpose searches every category, because Ilham files each website under one, and `styles` then only affect the order: after name matches, websites with the closest look come first. Purposes ignore `category`, so omit it with them. When only a `category` is passed, every site in it counts toward `total`, with word matches first and unmatched sites marked `matchScope: "browse"`. `results` holds at most `limit` of them. `styles` takes up to four values such as `luxury`, `calm`, `dark`, or `green`, and without `purposes` it returns only websites with at least half of them, closest first. Style words in the query, such as «فخم», work too. Each result lists its `purposes`, `matchedPurposes`, `styles`, and `matchedStyles`. These labels are Ilham MCP's own reading of each first screenshot in December 2026, not Ilham data. `includeImages: true` attaches previews of the top three results, as in `recommend_inspiration`. Each result is a full entry with `matchedTerms` and `matchScope` — `site` for title or slug hits, `purpose` for what the website does, `category` for broader category-only suggestions, `style` for a look without a subject match, `browse` for empty queries — and site-level matches always sort ahead of category-level ones, so you can tell a targeted hit from a broad suggestion. |
+| `recommend_inspiration` | One-call shortlist from a project brief, using the same ranker as `search_inspiration`, so concrete industry and audience keywords work best. `description` takes 1–1200 characters; `purposes`, `styles`, `category`, and `limit` behave as in search. `total` and `note` work as in search, and `arabicDesignAdvice` lists seven short rules for building an Arabic page. The first screenshot of the top three results is attached as native images, with `previews` mapping each slug to its `imagePosition` and `issues` listing any that failed; pass `includeImages: false` for text only. Results are leads to inspect, not a verified fit. |
 | `get_website` | Published metadata for one entry: description, the original `sourceUrl`, fonts, technologies, palette, and ordered screenshots with `index`, `url`, and Arabic `alt` text. Missing metadata appears as empty arrays or nulls. |
 | `list_fonts` | Arabic fonts across the catalogue with `websiteCount` and Ilham font page URLs, most-used first when `query` is empty. Keyword matches rank exact name or slug hits first, then by use. `query` takes up to 120 characters; `limit` is 1–50, default 20. |
 | `get_font` | One font's Ilham page description plus every website that uses it, with gallery links and thumbnails. Build a type shortlist here, then verify licensing, language coverage, and rendering with your own content separately. |
