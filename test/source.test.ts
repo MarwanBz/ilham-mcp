@@ -116,7 +116,7 @@ it("ranks verified bilingual topics above shared category aliases", () => {
   const fatora = { ...generic, slug: "fatora", name: "فاتورة" };
   for (const query of ["Arabic invoicing dashboard", "محاسبة وفواتير", "فواتير dashboard"]) {
     const results = rank([generic, fatora], query, undefined, 2);
-    expect(results[0]).toMatchObject({ slug: "fatora", matchScope: "site" });
+    expect(results[0]).toMatchObject({ slug: "fatora", matchedPurposes: expect.arrayContaining(["accounting"]) });
   }
   expect(rank([generic], "invoicing dashboard", undefined, 1)[0]).toMatchObject({
     matchedTerms: ["dashboard"], matchScope: "category",

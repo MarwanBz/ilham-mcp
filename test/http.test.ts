@@ -46,7 +46,7 @@ it("speaks Streamable HTTP and returns structured tool output", async () => {
       total: 0, results: [], note: expect.stringContaining("no websites in healthcare"),
     });
     const noMatch = await client.callTool({ name: "search_inspiration", arguments: { query: "zxqv" } });
-    expect(noMatch.structuredContent).toMatchObject({ note: expect.stringMatching(/No matches.*closest category.*sas \(1\), food \(1\)/) });
+    expect(noMatch.structuredContent).toMatchObject({ note: expect.stringMatching(/No matches.*similar user task.*sas \(1\), food \(1\)/) });
     const mixed = await client.callTool({ name: "search_inspiration", arguments: { query: "مقهى داخل عيادة" } });
     expect(mixed.structuredContent).toMatchObject({ total: 1, note: expect.stringContaining("no websites in healthcare") });
     const withinCategory = await client.callTool({ name: "search_inspiration", arguments: { query: "فخم وهادي", category: "food" } });
@@ -56,6 +56,8 @@ it("speaks Streamable HTTP and returns structured tool output", async () => {
     });
     const fontRequest = await client.callTool({ name: "search_inspiration", arguments: { query: "مطعم بخط عربي للعناوين", category: "food" } });
     expect(fontRequest.structuredContent).toMatchObject({ note: expect.stringContaining("list_fonts") });
+    const byPurpose = await client.callTool({ name: "search_inspiration", arguments: { query: "عطور", purposes: ["gifts"] } });
+    expect(byPurpose.structuredContent).toMatchObject({ total: 0, note: expect.stringMatching(/gifts.*2 websites have no purpose labels yet/) });
     const unstyled = await client.callTool({ name: "search_inspiration", arguments: { query: "", styles: ["luxury"] } });
     expect(unstyled.structuredContent).toMatchObject({ total: 0, note: expect.stringMatching(/luxury.*2 websites have no style labels yet/) });
     const typedStyle = await client.callTool({ name: "search_inspiration", arguments: { query: "فخم" } });
