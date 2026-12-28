@@ -23,9 +23,13 @@
     const own = [...element.childNodes].filter(node => node.nodeType === Node.TEXT_NODE).map(node => node.data).join(" ").trim();
     const box = element.getBoundingClientRect();
     // Skip hidden and screen-reader-only elements.
-    if (!own || box.width < 2 || box.height < 2 || !arabic.test(own)) continue;
+    if (!own || box.width < 2 || box.height < 2) continue;
     const style = getComputedStyle(element);
     if (style.visibility === "hidden") continue;
+    // A leading plus sign moves to the wrong side unless the number is isolated. The number is
+    // often alone in a link, so check it before skipping text without Arabic.
+    if (style.direction === "rtl" && /\+\d[\d\s()-]{6,}/.test(own)) add("warnings", "Phone number not isolated", element, "wrap it in <bdi dir=\"ltr\">");
+    if (!arabic.test(own)) continue;
     checked += 1;
     const size = parseFloat(style.fontSize);
     const lines = Math.round(box.height / (parseFloat(style.lineHeight) || size * 1.2));
@@ -42,8 +46,6 @@
       add("warnings", "Tight lines in Arabic body text", element, `line-height: ${(parseFloat(style.lineHeight) / size).toFixed(2)}`);
     }
     if (size < 12) add("warnings", "Very small Arabic text", element, `font-size: ${style.fontSize}`);
-    // A leading plus sign moves to the wrong side unless the number is isolated.
-    if (style.direction === "rtl" && /\+\d[\d\s-]{6,}/.test(own)) add("warnings", "Phone number not isolated", element, "wrap it in <bdi dir=\"ltr\">");
   }
 
   if (checked) {

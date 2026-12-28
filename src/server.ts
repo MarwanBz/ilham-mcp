@@ -5,7 +5,7 @@ import { glossary, glossaryCategories, glossaryCategoryIds } from "../shared/glo
 import { arabicDesignAdvice, rtlGuidance, rtlTopicIds } from "../shared/rtl";
 import { origin, slugPattern, SourceError, type Category, type Entry } from "./parse";
 import { purposeIds, purposesOf, type PurposeId } from "./purposes";
-import { hasStyleWord, matchCategories, mentionsFonts, normalize, rank, rankFonts, searchGlossary, unmatchedTerms } from "./search";
+import { hasPurposeWord, hasStyleWord, matchCategories, mentionsFonts, normalize, rank, rankFonts, searchGlossary, unmatchedTerms } from "./search";
 import type { createSource } from "./source";
 import { styleIds, stylesOf, type StyleId } from "./styles";
 
@@ -140,15 +140,16 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
       anyMatch: matches.some(item => item.matchedTerms.length), unmatched,
     });
     const notes = note ? [note] : [];
-    if (matches[0]?.matchScope === "purpose" && unmatched.length) {
-      notes.unshift(`Matched by purpose. Nothing matched: ${unmatched.slice(0, 8).join(", ")}. Present these as doing a similar job, not as the same business.`);
+    if (unmatched.length && matches.slice(0, count).some(item => item.matchScope === "purpose")) {
+      notes.unshift(`Some results match by purpose only. Nothing matched: ${unmatched.slice(0, 8).join(", ")}. Present results with matchScope "purpose" as doing a similar job, not as the same business.`);
     }
     if (mentionsFonts(query) && !note?.includes("list_fonts")) notes.push("For typefaces, call list_fonts.");
-    if (wantedPurposes?.length) {
+    if (wantedPurposes?.length || (!selected && hasPurposeWord(query))) {
       const unlabelled = catalogue.entries.filter(entry => !purposesOf(entry.slug).length).length;
-      if (!matches.length) notes.unshift(`No website is labelled ${wantedPurposes.join(" or ")}. Try other purposes.`);
+      if (wantedPurposes?.length && !matches.length) notes.unshift(`No website is labelled ${wantedPurposes.join(" or ")}. Try other purposes.`);
       if (unlabelled) notes.push(`${unlabelled} ${unlabelled === 1 ? "website has" : "websites have"} no purpose labels yet, so this search may miss ${unlabelled === 1 ? "it" : "them"}.`);
-    } else if (wantedStyles?.length || (!selected && hasStyleWord(query))) {
+    }
+    if (!wantedPurposes?.length && (wantedStyles?.length || (!selected && hasStyleWord(query)))) {
       // The catalogue grows without us, so say when a new website could not be considered.
       const unlabelled = catalogue.entries.filter(entry => (!selected || entry.category?.slug === selected.slug) && !stylesOf(entry.slug).length).length;
       if (wantedStyles?.length && !matches.length) notes.unshift(`No website ${selected ? `in ${selected.slug} ` : ""}is labelled ${wantedStyles.join(" or ")}. Try other styles${selected ? " or omit category" : ""}.`);
