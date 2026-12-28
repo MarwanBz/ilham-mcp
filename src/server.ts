@@ -4,7 +4,7 @@ import { z } from "zod";
 import { glossary, glossaryCategories, glossaryCategoryIds } from "../shared/glossary";
 import { rtlGuidance, rtlTopicIds } from "../shared/rtl";
 import { origin, slugPattern, SourceError, type Category, type Entry } from "./parse";
-import { hasStyleWord, matchCategories, normalize, rank, rankFonts, searchGlossary, unmatchedTerms } from "./search";
+import { hasStyleWord, matchCategories, mentionsFonts, normalize, rank, rankFonts, searchGlossary, unmatchedTerms } from "./search";
 import type { createSource } from "./source";
 import { styleIds, stylesOf, type StyleId } from "./styles";
 
@@ -25,10 +25,10 @@ function toSlug(value: string, section: "websites" | "fonts") {
 }
 
 const category = z.string().trim().min(1).max(80).optional().describe([
-  "Choose the closest category yourself from what the user is building, because search only matches words. Every website in it is returned, best matches first. For a business with no category of its own, choose one with a similar user task.",
+  "Choose the closest category yourself from what the user is building, because search only matches words. Every website in it is a match, best first, unless styles narrow it. For a business with no category of its own, choose one with a similar user task.",
   "Slugs: sas (web apps, dashboards, platforms), coaching (training, consulting, session booking), agency (creative and marketing studios), personal (portfolios, freelancers, photographers), tech (technology and AI companies), culture (arts, events, magazines, nonprofits), finance-business (finance, investment, corporate), real-estate (property, architecture, interiors), tourism (travel, hospitality), retail (a few logistics and car businesses, no online shops yet), education (courses, schools), food (one entry), healthcare (none yet; try coaching for booking). Call list_categories for current counts.",
 ].join(" "));
-const styles = z.array(z.enum(styleIds)).max(4).optional().describe("Look, mood, or main colors the user wants, translated to these values. Only websites with at least one are returned, and those with more come first. Combine with category for a specific business, or omit category to search every website. Labels are Ilham MCP's own reading of each first screenshot");
+const styles = z.array(z.enum(styleIds)).max(4).optional().describe("Look, mood, or main colors the user wants, translated to these values. Only websites with at least half of them are returned, closest first. Combine with category for a specific business, or omit category to search every website. Labels are Ilham MCP's own reading of each first screenshot");
 const limit = countUpTo(20, 8, "references");
 const annotations = { readOnlyHint: true, openWorldHint: true };
 const localAnnotations = { readOnlyHint: true, openWorldHint: false };
@@ -104,7 +104,7 @@ function searchNote(input: {
   if (unranked) notes.push(`No website here matched the request's words (${unmatched.slice(0, 8).join(", ")}), so these are not ranked by relevance. Check the screenshots before suggesting them.`);
   else if (total && unmatched.length && !siteMatch) notes.push(`These match by category or style only. Nothing matched: ${unmatched.slice(0, 8).join(", ")}.`);
   if (total && total < 3) notes.push(`Only ${total} ${total === 1 ? "match" : "matches"}.`);
-  if (total < 3 || empty.length || unranked || (!selected && unmatched.length)) {
+  if (total < 3 || empty.length || (unmatched.length && !siteMatch)) {
     const near = new Set(wanted.flatMap(item => related[item.slug] ?? []));
     const alternatives = categories.filter(item => item.websiteCount && !wanted.some(({ slug }) => slug === item.slug))
       .sort((a, b) => Number(near.has(b.slug)) - Number(near.has(a.slug)) || b.websiteCount - a.websiteCount)
@@ -134,6 +134,7 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
       anyMatch: matches.some(item => item.matchedTerms.length), unmatched,
     });
     const notes = note ? [note] : [];
+    if (mentionsFonts(query) && !note?.includes("list_fonts")) notes.push("For typefaces, call list_fonts.");
     if (wantedStyles?.length || (!selected && hasStyleWord(query))) {
       // The catalogue grows without us, so say when a new website could not be considered.
       const unlabelled = catalogue.entries.filter(entry => (!selected || entry.category?.slug === selected.slug) && !stylesOf(entry.slug).length).length;

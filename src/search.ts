@@ -126,10 +126,16 @@ export function unmatchedTerms(matches: Array<{ matchedTerms: string[] }>, query
   return requestTerms(query).filter(term => !matched.has(term) && !wordForms(term).some(form => fillerWords.has(form)));
 }
 
-const styleVocabulary = styleIds.map(id => ({ id, words: stems(textWords(id, styleWords[id] ?? "")) }));
+const styleVocabulary = styleIds.map(id => ({ id, words: textWords(id, styleWords[id] ?? "") }));
 
 function stylesFor(term: string) {
-  return styleVocabulary.filter(({ words }) => hasSubject(words, term)).map(({ id }) => id);
+  // Only the feminine ending is optional: وردي is pink, but ورد is flowers.
+  const forms = wordForms(term).flatMap(form => [form, form.replace(/ه$/, "")]);
+  return styleVocabulary.filter(({ words }) => forms.some(form => words.has(form))).map(({ id }) => id);
+}
+
+export function mentionsFonts(query: string) {
+  return requestTerms(query).some(term => /^(?:[وبل]*(?:ال)?(?:خط|خطوط)|fonts?|typefaces?|typography)$/.test(term));
 }
 
 export function hasStyleWord(query: string) {
@@ -139,6 +145,7 @@ export function hasStyleWord(query: string) {
 // `styles` is an explicit choice, so it filters. Style words in the query only affect order,
 // unless they are all the request has.
 export function rank(entries: Entry[], query: string, category: Category | undefined, limit: number, styles: StyleId[] = []) {
+  styles = [...new Set(styles)];
   const phrase = normalize(query);
   const terms = requestTerms(query);
   const termStyles = new Map(terms.map(term => [term, stylesFor(term)]));
@@ -146,7 +153,8 @@ export function rank(entries: Entry[], query: string, category: Category | undef
   return entries.flatMap(entry => {
     if (category && category.slug !== entry.category?.slug) return [];
     const entryStyles = stylesOf(entry.slug);
-    if (styles.length && !styles.some(style => entryStyles.includes(style))) return [];
+    // Four styles matched by any one of them would return half the catalogue.
+    if (styles.length && styles.filter(style => entryStyles.includes(style)).length < styles.length / 2) return [];
     const matchedStyles = wanted.filter(style => entryStyles.includes(style));
     const title = normalize(entry.name);
     const slug = normalize(entry.slug);
