@@ -3,14 +3,31 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { glossary, glossaryCategories, glossaryCategoryIds } from "../shared/glossary";
 import { rtlGuidance, rtlTopicIds } from "../shared/rtl";
-import { slugPattern, SourceError } from "./parse";
-import { normalize, rank, rankFonts, searchGlossary } from "./search";
+import { origin, slugPattern, SourceError, type Category, type Entry } from "./parse";
+import { matchCategories, normalize, rank, rankFonts, searchGlossary, unmatchedTerms } from "./search";
 import type { createSource } from "./source";
 
-const slug = z.string().regex(slugPattern).describe("Website slug returned by search or the final segment of an Ilham website URL");
-const fontSlug = z.string().regex(slugPattern).describe("Font slug returned by list_fonts or the final segment of an Ilham font URL");
-const category = z.string().trim().min(1).max(80).optional().describe("Ilham category slug or Arabic name from list_categories");
-const limit = z.number().int().min(1).max(20).default(8).describe("Maximum number of references");
+const slug = z.string().trim().max(200).describe("Website slug returned by search, or its Ilham gallery URL");
+const fontSlug = z.string().trim().max(200).describe("Font slug returned by list_fonts, or its Ilham font URL");
+// Agents often ask for "50" or paste a gallery link. Both have one sensible reading, so accept them.
+function countUpTo(max: number, fallback: number, noun: string) {
+  return z.number().int().min(1).default(fallback).describe(`Number of ${noun}, up to ${max}. Larger values return ${max}.`);
+}
+
+function toSlug(value: string, section: "websites" | "fonts") {
+  const path = `${origin}/${section}/`;
+  const slug = value.startsWith(path) ? value.slice(path.length).replace(/\/$/, "") : value;
+  if (!slugPattern.test(slug)) {
+    throw new SourceError(`Use a slug such as "${section === "websites" ? "nashra" : "ibm-plex-sans-arabic"}" or its ${path} URL.`, "INVALID_SLUG");
+  }
+  return slug;
+}
+
+const category = z.string().trim().min(1).max(80).optional().describe([
+  "Choose the closest category yourself from what the user is building, because search only matches words. Every website in it is returned, best matches first. For a business with no category of its own, choose one with a similar user task.",
+  "Slugs: sas (web apps, dashboards, platforms), coaching (training, consulting, session booking), agency (creative and marketing studios), personal (portfolios, freelancers, photographers), tech (technology and AI companies), culture (arts, events, magazines, nonprofits), finance-business (finance, investment, corporate), real-estate (property, architecture, interiors), tourism (travel, hospitality), retail (a few logistics and car businesses, no online shops yet), education (courses, schools), food (one entry), healthcare (none yet; try coaching for booking). Call list_categories for current counts.",
+].join(" "));
+const limit = countUpTo(20, 8, "references");
 const annotations = { readOnlyHint: true, openWorldHint: true };
 const localAnnotations = { readOnlyHint: true, openWorldHint: false };
 
@@ -23,6 +40,13 @@ function imageBlock(bytes: Uint8Array, mimeType: string): ImageBlock {
     data += btoa(String.fromCharCode(...bytes.subarray(offset, offset + 24_576)));
   }
   return { type: "image", mimeType, data };
+}
+
+const previewCount = 3;
+const imageBudget = 2 * 1024 * 1024;
+
+function includePreviews(fallback: boolean) {
+  return z.boolean().default(fallback).describe(`Attach the first screenshot of the top ${previewCount} results as images, so you can see them before choosing`);
 }
 
 function json(data: Record<string, unknown>): CallToolResult {
@@ -49,79 +73,156 @@ async function result(work: () => Promise<CallToolResult>): Promise<CallToolResu
   }
 }
 
+function countByCategory(categories: Category[], entries: Entry[]) {
+  return categories.map(item => ({ ...item, websiteCount: entries.filter(entry => entry.category?.slug === item.slug).length }));
+}
+
+// Categories with a comparable user task, such as booking, for the ones that are small or empty.
+const related: Record<string, string[]> = {
+  healthcare: ["coaching"], education: ["coaching"], food: ["tourism"], retail: ["tourism", "culture"],
+};
+
+// Tell the agent when the catalogue is thin or part of the request went unmatched.
+function searchNote(input: {
+  categories: ReturnType<typeof countByCategory>;
+  query: string;
+  selected: Category | undefined;
+  total: number;
+  siteMatch: boolean;
+  anyMatch: boolean;
+  unmatched: string[];
+}) {
+  const { categories, query, selected, total, siteMatch, anyMatch, unmatched } = input;
+  const wanted = selected ? [selected] : matchCategories(categories, query);
+  const empty = wanted.filter(item => categories.some(({ slug, websiteCount }) => slug === item.slug && !websiteCount));
+  const notes: string[] = [];
+  if (empty.length) notes.push(`Ilham lists no websites in ${empty.map(item => `${item.slug} (${item.name})`).join(", ")} yet.`);
+  else if (!total) notes.push("No matches. Try one or two subject keywords in Arabic or English. Search matches names and categories, not style or mood. Use list_fonts for typefaces.");
+  const unranked = Boolean(selected && total && !anyMatch && unmatched.length);
+  if (unranked) notes.push(`No website here matched the request's words (${unmatched.slice(0, 8).join(", ")}), so these are not ranked by relevance. Check the screenshots before suggesting them.`);
+  else if (total && unmatched.length && !siteMatch) notes.push(`These are broad category suggestions. Nothing matched: ${unmatched.slice(0, 8).join(", ")}.`);
+  if (total && total < 3) notes.push(`Only ${total} ${total === 1 ? "match" : "matches"}.`);
+  if (total < 3 || empty.length || unranked || (!selected && unmatched.length)) {
+    const near = new Set(wanted.flatMap(item => related[item.slug] ?? []));
+    const alternatives = categories.filter(item => item.websiteCount && !wanted.some(({ slug }) => slug === item.slug))
+      .sort((a, b) => Number(near.has(b.slug)) - Number(near.has(a.slug)) || b.websiteCount - a.websiteCount)
+      .map(item => `${item.slug} (${item.websiteCount})`).join(", ");
+    if (alternatives) notes.push(`If these do not fit, call again with the closest category for this user, chosen by meaning or by a similar user task: ${alternatives}.`);
+  }
+  return notes.join(" ");
+}
+
 export function createServer(source: ReturnType<typeof createSource>, screenshotsEnabled = true) {
   const server = new McpServer({ name: "ilham-mcp", version: "1.0.0" }, {
-    instructions: "Discover Arabic-first website and typography references curated by Ilham. Use search_inspiration or recommend_inspiration to find websites, list_fonts and get_font to explore Arabic fonts, lookup_design_term for bilingual design vocabulary, get_rtl_guidance for practical RTL checks, compare_references to compare two or three references, and view_screenshot to inspect visual evidence. Font, technology, and palette metadata is published by Ilham, while lookup_design_term and get_rtl_guidance are original Ilham MCP guidance; distinguish both from your own observations. Cite the Ilham gallery page for references you use and create original work.",
+    instructions: "Discover Arabic-first website and typography references curated by Ilham. Start with recommend_inspiration and the category closest to the user's project; it shows screenshots of its top matches. You can also use search_inspiration for a name or keyword, list_fonts and get_font to explore Arabic fonts, lookup_design_term for bilingual design vocabulary, get_rtl_guidance for practical RTL checks, compare_references to compare two or three references, and view_screenshot to inspect visual evidence. Font, technology, and palette metadata is published by Ilham, while lookup_design_term and get_rtl_guidance are original Ilham MCP guidance; distinguish both from your own observations. Cite the Ilham gallery page for references you use and create original work.",
   });
 
   async function search(query: string, facet: string | undefined, count: number) {
     const catalogue = await source.catalogue();
     const selected = facet && catalogue.categories.find(item =>
       item.slug.toLowerCase() === facet.toLowerCase() || normalize(item.name) === normalize(facet));
-    if (facet && !selected) throw new SourceError("Unknown category. Call list_categories for current category slugs.", "UNKNOWN_CATEGORY");
-    return rank(catalogue.entries, query, selected || undefined, count);
+    if (facet && !selected) {
+      throw new SourceError(`Unknown category. Use one of: ${catalogue.categories.map(item => item.slug).join(", ")}.`, "UNKNOWN_CATEGORY");
+    }
+    const matches = rank(catalogue.entries, query, selected || undefined, catalogue.entries.length);
+    const unmatched = unmatchedTerms(matches, query);
+    const note = searchNote({
+      categories: countByCategory(catalogue.categories, catalogue.entries), query, selected: selected || undefined,
+      total: matches.length, siteMatch: matches.some(item => item.matchScope === "site"),
+      anyMatch: matches.some(item => item.matchedTerms.length), unmatched,
+    });
+    return {
+      total: matches.length, results: matches.slice(0, count),
+      ...(unmatched.length ? { unmatchedTerms: unmatched } : {}), ...(note ? { note } : {}),
+    };
+  }
+
+  async function searchResult(query: string, facet: string | undefined, count: number, includeImages: boolean) {
+    const found = await search(query, facet, Math.min(count, 20));
+    if (!includeImages || !screenshotsEnabled) return json(found);
+    const images: ImageBlock[] = [];
+    const previews: Array<{ slug: string; imagePosition: number; url: string }> = [];
+    const issues: Array<{ slug: string; stage: "image" } & ReturnType<typeof errorDetails>> = [];
+    let remaining = imageBudget;
+    for (const entry of found.results.slice(0, previewCount)) {
+      try {
+        const { url, bytes, mimeType } = await source.preview(entry.thumbnailUrl);
+        if (bytes.length > remaining) throw new SourceError("Preview image budget reached.");
+        remaining -= bytes.length;
+        previews.push({ slug: entry.slug, imagePosition: images.length, url });
+        images.push(imageBlock(bytes, mimeType));
+      } catch (error) {
+        // The references are still useful when a picture is not available.
+        issues.push({ slug: entry.slug, stage: "image", ...errorDetails(error) });
+      }
+    }
+    const response = json({ ...found, previews, ...(issues.length ? { issues } : {}) });
+    return { ...response, content: [...response.content, ...images] };
   }
 
   server.registerTool("list_categories", {
-    description: "List Ilham's available website categories with Arabic names and stable slugs.",
+    description: "List Ilham's website categories with Arabic names, stable slugs, and how many websites each one has.",
     inputSchema: {}, annotations,
-  }, () => result(async () => json({ categories: (await source.catalogue()).categories })));
+  }, () => result(async () => {
+    const { categories, entries } = await source.catalogue();
+    return json({ totalWebsites: entries.length, categories: countByCategory(categories, entries) });
+  }));
 
   server.registerTool("search_inspiration", {
-    description: "Find Arabic website designs by name, slug or category keywords. Use an empty query to browse.",
-    inputSchema: { query: z.string().trim().max(250).describe("Arabic or English keywords, or an empty string to browse"), category, limit },
+    description: "Find Arabic website designs by name, slug or category keywords. Visual style, mood, and color are not indexed, so judge those from screenshots. Use an empty query to browse.",
+    inputSchema: { query: z.string().trim().max(250).describe("Arabic or English keywords, or an empty string to browse"), category, limit, includeImages: includePreviews(false) },
     annotations,
-  }, ({ query, category, limit }) => result(async () => json({ results: await search(query, category, limit) })));
+  }, ({ query, category, limit, includeImages }) => result(() => searchResult(query, category, limit, includeImages)));
 
   server.registerTool("recommend_inspiration", {
-    description: "Shortlist Ilham references by matching a project brief against titles, categories and verified editorial topics. Matched terms explain relevance.",
-    inputSchema: { description: z.string().trim().min(1).max(1200).describe("Project brief with concrete industry and audience keywords"), category, limit },
+    description: "Shortlist Ilham references by matching a project brief against titles, categories and verified editorial topics, with screenshots of the top matches. Style and mood are not indexed, so judge them from the screenshots. Matched and unmatched terms explain relevance.",
+    inputSchema: { description: z.string().trim().min(1).max(1200).describe("Project brief with concrete industry and audience keywords"), category, limit, includeImages: includePreviews(true) },
     annotations,
-  }, ({ description, category, limit }) => result(async () => {
-    const results = await search(description, category, limit);
-    return json({
-      results,
-      ...(results.length ? {} : { note: "No lexical matches. Try a specific industry keyword or browse a category with search_inspiration." }),
-    });
-  }));
+  }, ({ description, category, limit, includeImages }) => result(() => searchResult(description, category, limit, includeImages)));
 
   server.registerTool("get_website", {
     description: "Read an Ilham entry's published description, original website URL, fonts, technologies, palette, and screenshot indexes.",
     inputSchema: { slug }, annotations,
-  }, ({ slug }) => result(async () => json({ website: await source.website(slug) })));
+  }, ({ slug }) => result(async () => json({ website: await source.website(toSlug(slug, "websites")) })));
 
   server.registerTool("list_fonts", {
     description: "Find Arabic fonts used by Ilham references, with website counts and Ilham font page URLs. Use an empty query to list the most-used fonts.",
     inputSchema: {
       query: z.string().trim().max(120).default("").describe("Font name or slug keywords, or an empty string to list popular fonts"),
-      limit: z.number().int().min(1).max(50).default(20).describe("Maximum number of fonts"),
+      limit: countUpTo(50, 20, "fonts"),
     },
     annotations,
   }, ({ query, limit }) => result(async () => {
     const all = await source.fonts();
-    return json({ totalFonts: all.length, fonts: rankFonts(all, query, limit) });
+    const fonts = rankFonts(all, query, Math.min(limit, 50));
+    return json({
+      totalFonts: all.length, fonts,
+      ...(fonts.length ? {} : { note: "No font matches. Font names use Latin letters, such as \"kufi\" or \"plex\". Use an empty query for the most-used fonts." }),
+    });
   }));
 
   server.registerTool("get_font", {
     description: "Read a font's Ilham page description and the websites in Ilham that use it, with gallery links and thumbnails.",
     inputSchema: { slug: fontSlug }, annotations,
-  }, ({ slug }) => result(async () => json({ font: await source.font(slug) })));
+  }, ({ slug }) => result(async () => json({ font: await source.font(toSlug(slug, "fonts")) })));
 
   server.registerTool("lookup_design_term", {
     description: "Look up Arabic and English web and product design vocabulary with short bilingual definitions and RTL usage notes. Use an empty query to browse terms, or filter by category.",
     inputSchema: {
       query: z.string().trim().max(120).default("").describe("Arabic or English design term, alias, or keyword, or an empty string to browse"),
       category: z.enum(glossaryCategoryIds).optional().describe("Optional category filter: layout, typography, rtl, or interface"),
-      limit: z.number().int().min(1).max(50).default(10).describe("Maximum number of terms"),
+      limit: countUpTo(50, 10, "terms"),
     },
     annotations: localAnnotations,
   }, ({ query, category, limit }) => result(async () => {
     const pool = category ? glossary.filter(term => term.category === category) : glossary;
+    const terms = searchGlossary(pool, query, Math.min(limit, 50));
     return json({
       origin: "Ilham MCP",
       categories: glossaryCategories,
       totalTerms: pool.length,
-      terms: searchGlossary(pool, query, limit),
+      terms,
+      ...(terms.length ? {} : { note: `No term matches. Use an empty query with limit ${pool.length} to browse every term.` }),
     });
   }));
 
@@ -139,14 +240,16 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
   server.registerTool("compare_references", {
     description: "Compare two or three Ilham references, with shared fonts and optional native screenshots in input order.",
     inputSchema: {
-      slugs: z.array(slug).min(2).max(3).refine(items => new Set(items).size === items.length, "Use distinct slugs"),
+      slugs: z.array(slug).min(2).max(3),
       includeImages: z.boolean().default(false).describe("Include the first available gallery screenshot per reference within a 2 MiB raw image budget"),
     },
     annotations,
   }, ({ slugs, includeImages }) => result(async () => {
+    const references = new Set(slugs.map(item => toSlug(item, "websites")));
+    if (references.size < slugs.length) throw new SourceError("Use two or three different websites.", "INVALID_SLUG");
     const sites: Array<Awaited<ReturnType<typeof source.website>>> = [];
     const issues: Array<{ slug: string; stage: "detail" | "image" } & ReturnType<typeof errorDetails>> = [];
-    for (const reference of slugs) {
+    for (const reference of references) {
       try {
         sites.push(await source.website(reference));
       } catch (error) {
@@ -157,7 +260,7 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
 
     const images: ImageBlock[] = [];
     const previews: Array<{ slug: string; index: number; imagePosition: number; url: string }> = [];
-    let remaining = 2 * 1024 * 1024;
+    let remaining = imageBudget;
     if (includeImages) {
       for (const site of sites) {
         const shot = site.screenshots[0];
@@ -190,7 +293,7 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
     annotations,
   }, ({ slug, index }) => result(async () => {
     if (!screenshotsEnabled) throw new SourceError("This deployment has disabled inline screenshot delivery.");
-    const { shot, bytes, mimeType, width, height, pageUrl } = await source.screenshot(slug, index);
+    const { shot, bytes, mimeType, width, height, pageUrl } = await source.screenshot(toSlug(slug, "websites"), index);
     return {
       content: [
         { type: "text", text: `${shot.alt ?? "Ilham gallery screenshot"} (${width} × ${height})\nGallery: ${pageUrl}\nImage: ${shot.url}` },

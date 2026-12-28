@@ -143,7 +143,7 @@ export function createSource(fetcher: typeof fetch = (input, init) => fetch(inpu
   async function checked(response: Response) {
     if (response.ok) return response;
     await response.body?.cancel();
-    if (response.status === 404 || response.status === 410) throw new SourceError("Ilham no longer lists this resource.", "NOT_FOUND");
+    if (response.status === 404 || response.status === 410) throw new SourceError("Ilham does not have this page or image. Use a slug returned by search_inspiration or list_fonts, or another screenshot.", "NOT_FOUND");
     throw new SourceError(`Ilham returned HTTP ${response.status}. Try again later if the issue is temporary.`);
   }
 
@@ -173,7 +173,17 @@ export function createSource(fetcher: typeof fetch = (input, init) => fetch(inpu
     const shot = entry.screenshots.find(item => item.index === index);
     const url = screenshotUrl(shot?.url);
     if (!shot || !url) throw new SourceError("This entry has no supported screenshot at that index.", "SCREENSHOT_NOT_FOUND");
+    return { shot, ...await image(url), pageUrl: entry.ilhamUrl };
+  }
 
+  // The catalogue already lists each entry's first image, so a preview skips the detail page.
+  async function preview(thumbnailUrl: string | null) {
+    const url = screenshotUrl(thumbnailUrl ?? undefined);
+    if (!url) throw new SourceError("This entry has no supported screenshot.", "SCREENSHOT_NOT_FOUND");
+    return { url, ...await image(url) };
+  }
+
+  async function image(url: string) {
     await allowed(url);
     let response = await download(url);
     if ([301, 302, 303, 307, 308].includes(response.status)) {
@@ -203,11 +213,11 @@ export function createSource(fetcher: typeof fetch = (input, init) => fetch(inpu
         size.height > 6000 || size.width * size.height > 12_000_000) {
       throw new SourceError("The screenshot format or dimensions exceed the supported limits.");
     }
-    return { shot, bytes, mimeType, width: size.width, height: size.height, pageUrl: entry.ilhamUrl };
+    return { bytes, mimeType, width: size.width, height: size.height };
   }
 
   return {
     catalogue: () => cachedIndex("home", async () => parseCatalogue(await html("/"))),
-    website, screenshot, fonts, font,
+    website, screenshot, preview, fonts, font,
   };
 }

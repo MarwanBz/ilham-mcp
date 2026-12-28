@@ -49,8 +49,8 @@ export const toolDocs: ToolDoc[] = [
     name: "list_categories",
     group: "discovery",
     origin: "ilham",
-    summaryAr: "يعرض تصنيفات مواقع إلهام المتاحة بأسمائها العربية ومعرّفاتها الثابتة.",
-    summaryEn: "List Ilham's website categories with Arabic names and stable slugs.",
+    summaryAr: "يعرض تصنيفات مواقع إلهام بأسمائها العربية ومعرّفاتها الثابتة وعدد المواقع في كل تصنيف.",
+    summaryEn: "List Ilham's website categories with Arabic names, stable slugs, and website counts.",
     example: "{}",
   },
   {
@@ -65,8 +65,8 @@ export const toolDocs: ToolDoc[] = [
     name: "recommend_inspiration",
     group: "discovery",
     origin: "ilham",
-    summaryAr: "يرشّح مراجع مناسبة لموجز مشروعك اعتمادًا على الصناعة والجمهور والكلمات المفتاحية، مع توضيح المصطلحات المطابقة.",
-    summaryEn: "Shortlist references that match a project brief, with matched terms explaining relevance.",
+    summaryAr: "يرشّح مراجع مناسبة لموجز مشروعك اعتمادًا على الصناعة والجمهور والكلمات المفتاحية، مع توضيح المصطلحات المطابقة ولقطات لأول ثلاثة مراجع افتراضيًا.",
+    summaryEn: "Shortlist references that match a project brief, with matched terms and, by default, screenshots of the top three.",
     example: "{\"description\":\"لوحة تحكم عربية للفواتير\",\"limit\":3}",
   },
   {
