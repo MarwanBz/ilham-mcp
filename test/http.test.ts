@@ -1,9 +1,12 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { expect, it, vi } from "vitest";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { glossary } from "../shared/glossary";
 import { toolDocs } from "../shared/tools";
 import { cdn, origin } from "../src/parse";
+import { createServer } from "../src/server";
+import type { createSource } from "../src/source";
 import worker from "../src/worker";
 import { detail, fontDetail, fontHome, home } from "./fixtures";
 
@@ -195,3 +198,19 @@ it("shows preview images with recommendations and reports the ones that fail", a
     upstream.mockRestore();
   }
 }, 15_000);
+
+it("passes purposes to the ranking and names substitutes", async () => {
+  const site = (slug: string) => ({ slug, name: slug, ilhamUrl: `${origin}/websites/${slug}/`, thumbnailUrl: `${cdn}/${slug}.webp`, category: null });
+  const source = { catalogue: async () => ({ categories: [], entries: [site("raseel"), site("micspod"), site("new-site")] }) } as unknown as ReturnType<typeof createSource>;
+  const client = new Client({ name: "purpose-test", version: "1" });
+  const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+  await Promise.all([createServer(source, false).connect(serverSide), client.connect(clientSide)]);
+  const search = async (args: Record<string, unknown>) => (await client.callTool({ name: "search_inspiration", arguments: args })).structuredContent;
+  expect(await search({ query: "عطور", purposes: ["gifts"] })).toMatchObject({
+    total: 1, results: [{ slug: "raseel", matchScope: "purpose", matchedPurposes: ["gifts"] }], note: expect.stringContaining("similar job"),
+  });
+  expect(await search({ query: "new-site بودكاست تاريخي" })).toMatchObject({
+    results: [{ slug: "new-site" }, { slug: "micspod" }], note: expect.stringMatching(/similar job.*1 website has no purpose labels yet/),
+  });
+  await client.close();
+});

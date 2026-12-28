@@ -128,6 +128,10 @@ export function mentionsFonts(query: string) {
   return requestTerms(query).some(term => /^(?:[وبل]*(?:ال)?(?:خط|خطوط)|fonts?|typefaces?|typography)$/.test(term));
 }
 
+export function hasPurposeWord(query: string) {
+  return requestTerms(query).some(term => purposesFor(term).length);
+}
+
 export function hasStyleWord(query: string) {
   return requestTerms(query).some(term => stylesFor(term).length);
 }
