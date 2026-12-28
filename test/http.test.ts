@@ -1,9 +1,12 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { expect, it, vi } from "vitest";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { glossary } from "../shared/glossary";
 import { toolDocs } from "../shared/tools";
 import { cdn, origin } from "../src/parse";
+import { createServer } from "../src/server";
+import type { createSource } from "../src/source";
 import worker from "../src/worker";
 import { detail, fontDetail, fontHome, home } from "./fixtures";
 
@@ -46,7 +49,7 @@ it("speaks Streamable HTTP and returns structured tool output", async () => {
       total: 0, results: [], note: expect.stringContaining("no websites in healthcare"),
     });
     const noMatch = await client.callTool({ name: "search_inspiration", arguments: { query: "zxqv" } });
-    expect(noMatch.structuredContent).toMatchObject({ note: expect.stringMatching(/No matches.*closest category.*sas \(1\), food \(1\)/) });
+    expect(noMatch.structuredContent).toMatchObject({ note: expect.stringMatching(/No matches.*similar user task.*sas \(1\), food \(1\)/) });
     const mixed = await client.callTool({ name: "search_inspiration", arguments: { query: "مقهى داخل عيادة" } });
     expect(mixed.structuredContent).toMatchObject({ total: 1, note: expect.stringContaining("no websites in healthcare") });
     const withinCategory = await client.callTool({ name: "search_inspiration", arguments: { query: "فخم وهادي", category: "food" } });
@@ -58,6 +61,8 @@ it("speaks Streamable HTTP and returns structured tool output", async () => {
     expect(fontRequest.structuredContent).toMatchObject({ total: 1, note: expect.stringContaining("For typefaces, call list_fonts.") });
     const emptyFontRequest = await client.callTool({ name: "search_inspiration", arguments: { query: "خط عربي", category: "healthcare" } });
     expect(emptyFontRequest.structuredContent).toMatchObject({ total: 0, note: expect.stringContaining("For typefaces, call list_fonts.") });
+    const byPurpose = await client.callTool({ name: "search_inspiration", arguments: { query: "عطور", purposes: ["gifts"] } });
+    expect(byPurpose.structuredContent).toMatchObject({ total: 0, note: expect.stringMatching(/gifts.*2 websites have no purpose labels yet/) });
     const unstyled = await client.callTool({ name: "search_inspiration", arguments: { query: "", styles: ["luxury"] } });
     expect(unstyled.structuredContent).toMatchObject({ total: 0, note: expect.stringMatching(/luxury.*2 websites have no style labels yet/) });
     const typedStyle = await client.callTool({ name: "search_inspiration", arguments: { query: "فخم" } });
@@ -193,3 +198,19 @@ it("shows preview images with recommendations and reports the ones that fail", a
     upstream.mockRestore();
   }
 }, 15_000);
+
+it("passes purposes to the ranking and names substitutes", async () => {
+  const site = (slug: string) => ({ slug, name: slug, ilhamUrl: `${origin}/websites/${slug}/`, thumbnailUrl: `${cdn}/${slug}.webp`, category: null });
+  const source = { catalogue: async () => ({ categories: [], entries: [site("raseel"), site("micspod"), site("new-site")] }) } as unknown as ReturnType<typeof createSource>;
+  const client = new Client({ name: "purpose-test", version: "1" });
+  const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+  await Promise.all([createServer(source, false).connect(serverSide), client.connect(clientSide)]);
+  const search = async (args: Record<string, unknown>) => (await client.callTool({ name: "search_inspiration", arguments: args })).structuredContent;
+  expect(await search({ query: "عطور", purposes: ["gifts"] })).toMatchObject({
+    total: 1, results: [{ slug: "raseel", matchScope: "purpose", matchedPurposes: ["gifts"] }], note: expect.stringContaining("similar job"),
+  });
+  expect(await search({ query: "new-site بودكاست تاريخي" })).toMatchObject({
+    results: [{ slug: "new-site" }, { slug: "micspod" }], note: expect.stringMatching(/similar job.*1 website has no purpose labels yet/),
+  });
+  await client.close();
+});

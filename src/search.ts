@@ -1,5 +1,6 @@
 import type { GlossaryTerm } from "../shared/glossary";
 import type { Category, Entry, Font } from "./parse";
+import { isFeature, purposeIds, purposesOf, purposeWords, type PurposeId } from "./purposes";
 import { styleIds, stylesOf, styleWords, type StyleId } from "./styles";
 
 export function normalize(value: string) {
@@ -17,23 +18,12 @@ const aliases: Record<string, string> = {
   coaching: "coaching mentorship training courses تدريب مدرب دورة دورات",
   sas: "saas app apps web application dashboard تطبيق برمجيات لوحة تحكم",
   agency: "agency studio consultant وكالة وكالات استوديو",
-  retail: "retail shop ecommerce commerce store shopping تجارة متجر متاجر محل تسوق",
+  retail: "retail",
   food: "restaurant food cafe coffee roastery bakery مطعم مطاعم طعام قهوة مقهى مقاهي كافيه كوفي محمصة مخبز حلويات",
   culture: "culture art music museum gallery فن فني فنان معرض معارض ثقافة متحف",
   education: "education course courses learning school university تعليم دراسة جامعة مدرسة مدارس دورة دورات",
   healthcare: "health healthcare medical hospital clinic dental dentist صحة صحي طب طبي طبيب مستشفى عيادة أسنان",
 };
-// Editorial search terms verified from each reference's published screenshot.
-const topics: ReadonlyMap<string, string> = new Map([
-  ["daftra", "invoice invoices invoicing accounting erp فواتير فاتورة محاسبة"],
-  ["fatora", "invoice invoices invoicing payments فواتير فاتورة دفع"],
-  ["alcashier", "pos point of sale retail restaurant cashier نقاط بيع كاشير مطاعم"],
-  ["nashra", "newsletter publishing creator نشرة نشر صناع المحتوى"],
-  ["trytend", "customer support chatbot helpdesk دعم عملاء محادثة"],
-  ["bynh", "compliance trust security امتثال ثقة أمن"],
-  ["preznta", "presentation presentations slides عروض تقديمية شرائح"],
-]);
-
 // Words that phrase a request without describing its subject.
 const stopWords = new Set(normalize(`
   a an and or for to with of in the i me my we our want need please make create design build
@@ -138,47 +128,74 @@ export function mentionsFonts(query: string) {
   return requestTerms(query).some(term => /^(?:[وبل]*(?:ال)?(?:خط|خطوط)|fonts?|typefaces?|typography)$/.test(term));
 }
 
+export function hasPurposeWord(query: string) {
+  return requestTerms(query).some(term => purposesFor(term).length);
+}
+
 export function hasStyleWord(query: string) {
   return requestTerms(query).some(term => stylesFor(term).length);
 }
 
-// `styles` is an explicit choice, so it filters. Style words in the query only affect order,
-// unless they are all the request has.
-export function rank(entries: Entry[], query: string, category: Category | undefined, limit: number, styles: StyleId[] = []) {
+const purposeVocabulary = purposeIds.map(id => ({ id, words: stems(textWords(id, purposeWords[id])) }));
+
+function purposesFor(term: string) {
+  return purposeVocabulary.filter(({ words }) => hasSubject(words, term)).map(({ id }) => id);
+}
+
+type Choices = { category?: Category; styles: StyleId[]; purposes: PurposeId[] };
+
+// Purposes, styles, and category are explicit choices. A purpose searches every category,
+// because Ilham files each website under one. Styles then order those websites, and only
+// filter when no purpose was chosen. Words in the query match on their own.
+function isCandidate(entry: Entry, { category, styles, purposes }: Choices) {
+  if (purposes.some(purpose => purposesOf(entry.slug).includes(purpose))) return true;
+  if (category && category.slug !== entry.category?.slug) return false;
+  if (purposes.length) return Boolean(category);
+  // Four styles matched by any one of them would return half the catalogue.
+  return styles.filter(style => stylesOf(entry.slug).includes(style)).length >= styles.length / 2;
+}
+
+export function rank(entries: Entry[], query: string, category: Category | undefined, limit: number, styles: StyleId[] = [], purposes: PurposeId[] = []) {
   styles = [...new Set(styles)];
   const phrase = normalize(query);
-  const terms = requestTerms(query);
-  const termStyles = new Map(terms.map(term => [term, stylesFor(term)]));
-  const wanted = [...new Set([...styles, ...[...termStyles.values()].flat()])];
-  return entries.flatMap(entry => {
-    if (category && category.slug !== entry.category?.slug) return [];
+  const terms = requestTerms(query).map(term => ({ term, forms: wordForms(term), styles: stylesFor(term), purposes: purposesFor(term) }));
+  const wantedStyles = [...new Set([...styles, ...terms.flatMap(term => term.styles)])];
+  const wantedPurposes = [...new Set([...purposes, ...terms.flatMap(term => term.purposes)])];
+  return entries.filter(entry => isCandidate(entry, { category, styles, purposes })).flatMap(entry => {
     const entryStyles = stylesOf(entry.slug);
-    // Four styles matched by any one of them would return half the catalogue.
-    if (styles.length && styles.filter(style => entryStyles.includes(style)).length < styles.length / 2) return [];
-    const matchedStyles = wanted.filter(style => entryStyles.includes(style));
+    const entryPurposes = purposesOf(entry.slug);
+    const matchedStyles = wantedStyles.filter(style => entryStyles.includes(style));
+    const matchedPurposes = wantedPurposes.filter(purpose => entryPurposes.includes(purpose));
     const title = normalize(entry.name);
     const slug = normalize(entry.slug);
     const nameWords = textWords(title, slug);
     const facetWords = categoryWords(entry.category);
-    const topicWords = stems(textWords(topics.get(entry.slug) ?? ""));
-    const siteMatches = terms.filter(term => matchesName(nameWords, wordForms(term)) || hasSubject(topicWords, term));
-    const categoryMatches = terms.filter(term => !siteMatches.includes(term) && hasSubject(facetWords, term));
-    const styleMatches = terms.filter(term => termStyles.get(term)!.some(style => entryStyles.includes(style)));
+    const nameMatches = terms.filter(({ forms }) => matchesName(nameWords, forms));
+    const categoryMatches = terms.filter(({ term }) => hasSubject(facetWords, term));
+    const labelMatches = terms.filter(term => term.styles.some(style => entryStyles.includes(style)) || term.purposes.some(purpose => entryPurposes.includes(purpose)));
     const exact = Boolean(phrase && (title === phrase || slug === phrase));
-    const score = (exact ? 20 : 0) + siteMatches.length * 4 + categoryMatches.length;
-    const matchScope = siteMatches.length ? "site" : categoryMatches.length ? "category" : matchedStyles.length ? "style" : "browse";
+    const chosen = purposes.filter(purpose => entryPurposes.includes(purpose) && !isFeature(purpose)).length;
+    const kinds = matchedPurposes.filter(purpose => !isFeature(purpose)).length;
+    const score = (exact ? 20 : 0) + (nameMatches.length + kinds) * 4 + matchedPurposes.length - kinds + categoryMatches.length;
+    const matchScope = nameMatches.length ? "site" : kinds ? "purpose" : categoryMatches.length ? "category"
+      : matchedPurposes.length ? "purpose" : matchedStyles.length ? "style" : "browse";
+    const { length: styleCount } = matchedStyles;
+    const specific = nameMatches.length || kinds ? 1 : 0;
     // A chosen category is a clear request, so its other websites follow the matches.
-    return score || matchedStyles.length || !phrase || category ? [{
-      ...entry,
-      matchedTerms: terms.filter(term => siteMatches.includes(term) || categoryMatches.includes(term) || styleMatches.includes(term)),
-      styles: entryStyles,
-      matchedStyles,
-      matchScope,
-      score,
-    }] : [];
-  }).sort((a, b) => Number(b.matchScope === "site") - Number(a.matchScope === "site") || (styles.length ? 0 : Number(b.score > 0) - Number(a.score > 0))
-    || b.matchedStyles.length - a.matchedStyles.length || b.score - a.score).slice(0, limit)
-    .map(({ score: _score, ...entry }) => entry);
+    if (!score && !styleCount && phrase && !category) return [];
+    return [{
+      entry: {
+        ...entry,
+        matchedTerms: terms.filter(term => [nameMatches, categoryMatches, labelMatches].some(matches => matches.includes(term))).map(({ term }) => term),
+        purposes: entryPurposes, matchedPurposes, styles: entryStyles, matchedStyles, matchScope,
+      },
+      // Compared left to right. Chosen purposes come first, then the closest look.
+      order: [Number(exact), Math.min(chosen, 1), Math.min(nameMatches.length, 1), styles.length ? styleCount : 0, specific, styles.length ? 0 : Math.min(score, 1), styleCount, score],
+    }];
+  }).sort((a, b) => {
+    const index = a.order.findIndex((value, position) => value !== b.order[position]);
+    return index < 0 ? 0 : b.order[index]! - a.order[index]!;
+  }).slice(0, limit).map(({ entry }) => entry);
 }
 
 export function rankFonts(fonts: Font[], query: string, limit: number) {

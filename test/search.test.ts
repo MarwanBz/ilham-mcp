@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { Entry } from "../src/parse";
 import { matchCategories, rank, unmatchedTerms } from "../src/search";
+import { purposeIds, purposeSlugs, purposesOf, type PurposeId } from "../src/purposes";
 import { labelledSlugs, styleIds, stylesOf } from "../src/styles";
 
 const names: Record<string, string> = {
   personal: "موقع شخصي", food: "مطاعم وكافيهات", "real-estate": "عقارات", retail: "متاجر",
-  education: "تعليم", healthcare: "صحة", "finance-business": "مال وأعمال", coaching: "تدريب",
+  education: "تعليم", culture: "ثقافة", healthcare: "صحة", "finance-business": "مال وأعمال", coaching: "تدريب",
 };
 function entry(slug: string, name: string, category?: string): Entry {
   return {
@@ -24,6 +25,7 @@ const entries = [
   entry("thamra", "ثمرة", "food"),
   entry("jalwaspaces", "مساحات جلوة", "real-estate"),
   entry("hboob", "هبوب", "retail"),
+  entry("zid", "زد"),
   entry("sample-school", "أكاديمية", "education"),
   entry("sample-clinic", "عناية", "healthcare"),
 ];
@@ -35,8 +37,8 @@ describe("natural-language requests", () => {
     ["صمّم لي موقع لمطعم", "thamra"],
     ["سوّي لي موقع لشركة عقارات", "jalwaspaces"],
     ["أبي موقع للعقارات", "jalwaspaces"],
-    ["ابغى متجر عطور", "hboob"],
-    ["صمّم موقع لمتجر عطور", "hboob"],
+    ["ابغى متجر عطور", "zid"],
+    ["صمّم موقع لمتجر عطور", "zid"],
     ["موقع لمدرسة", "sample-school"],
     ["صمّم موقع لعيادة أسنان", "sample-clinic"],
     ["Make me a landing page for a restaurant", "thamra"],
@@ -48,9 +50,9 @@ describe("natural-language requests", () => {
 
   // Requests that failed when people-style prompts were tried against the server.
   it.each([
-    ["ودي بموقع لمحل عبايات في الرياض", "hboob"],
-    ["أبغى موقع لمتجري أبيع فيه عطور", "hboob"],
-    ["ابغى متجر عطور يكون شكله حلو ومرتب مو زي المواقع الي يسويها الذكاء الاصطناعي، وريني أمثلة قبل ما تبدأ", "hboob"],
+    ["ودي بموقع لمحل عبايات في الرياض", "zid"],
+    ["أبغى موقع لمتجري أبيع فيه عطور", "zid"],
+    ["ابغى متجر عطور يكون شكله حلو ومرتب مو زي المواقع الي يسويها الذكاء الاصطناعي، وريني أمثلة قبل ما تبدأ", "zid"],
     ["موقع شركة تطوير عقاري في الرياض، فخم وهادي", "jalwaspaces"],
     ["أرغب في تصميم موقع إلكتروني لشركة عقارية", "jalwaspaces"],
     ["بدي صفحة لكافيه صغير", "thamra"],
@@ -64,7 +66,7 @@ describe("natural-language requests", () => {
   });
 
   it("links courses to both training and education", () => {
-    expect(slugs("صفحة هبوط لدورة تدريبية").sort()).toEqual(["salehrealestate", "sample-school"]);
+    expect(slugs("صفحة هبوط لدورة تدريبية").sort()).toEqual(["bravome", "salehrealestate", "sample-school"]);
   });
 
   it.each([
@@ -82,7 +84,7 @@ describe("natural-language requests", () => {
   });
 
   it("finds a word behind an attached preposition in a site name", () => {
-    expect(rank([entry("67autosa", "٦٧ للعناية بالسيارات", "retail")], "ورشة تصليح سيارات", undefined, 5)[0]?.matchedTerms).toEqual(["سيارات"]);
+    expect(rank([entry("67autosa", "٦٧ للعناية بالسيارات", "retail")], "ورشة تصليح سيارات", undefined, 5)[0]?.matchedTerms).toEqual(["ورشه", "سيارات"]);
   });
 
   it("returns a whole category with the best matches first", () => {
@@ -159,7 +161,7 @@ describe("style search", () => {
 
   it("puts the right subject in the right style first", () => {
     const results = find("شركة عقارية فخمة وألوانها داكنة");
-    expect(results.map(item => item.slug)).toEqual(["jalwaspaces", "mashhad", "new-site", "hend-beauty"]);
+    expect(results.map(item => item.slug)).toEqual(["mashhad", "jalwaspaces", "new-site", "hend-beauty"]);
     expect(unmatchedTerms(results, "شركة عقارية فخمة وألوانها داكنة")).toEqual([]);
   });
 
@@ -193,5 +195,53 @@ describe("style search", () => {
 
   it("ignores a style the user rejects", () => {
     expect(find("موقع عقارات مو فخم").map(item => item.matchedStyles)).toEqual([[], [], []]);
+  });
+});
+
+describe("purpose search", () => {
+  const sites = [
+    entry("oloacademy", "أكاديمية علو", "education"), entry("tarteel", "ترتيل"), entry("elminshawy", "المنشاوي", "culture"),
+    entry("madarplatform", "مدار"), entry("hbob", "هبوب", "retail"), entry("67autosa", "٦٧", "retail"),
+    entry("tuwaiq-edu", "طويق", "coaching"), entry("raseel", "رسيل"), entry("resal", "رسال"), entry("zid", "زد"),
+    entry("dima-najjar", "ديمة", "coaching"), entry("new-site", "جديد", "education"),
+  ];
+  const find = (query: string, purposes: PurposeId[] = [], category?: string, styles: typeof styleIds[number][] = []) =>
+    rank(sites, query, sites.find(item => item.category?.slug === category)?.category ?? undefined, 10, styles, purposes).map(item => item.slug);
+
+  it("uses only known purposes, once per website", () => {
+    for (const slug of purposeSlugs) {
+      const purposes = purposesOf(slug);
+      expect(purposes.filter(purpose => !purposeIds.includes(purpose)), slug).toEqual([]);
+      expect(new Set(purposes).size, slug).toBe(purposes.length);
+    }
+  });
+
+  it.each([
+    ["تطبيق تحفيظ قرآن للأطفال", ["tarteel", "elminshawy"]],
+    ["شركة نقل عفش وتخزين", ["madarplatform", "hbob"]],
+    ["دورات برمجة", ["oloacademy", "tuwaiq-edu"]],
+    ["ورشة تصليح سيارات", ["67autosa"]],
+    ["متجر عطور", ["zid"]],
+  ])("finds %s in any category", (query, expected) => {
+    expect(find(query).slice(0, expected.length).sort()).toEqual([...expected].sort());
+  });
+
+  it.each([
+    ["point of sale", "alcashier"], ["نشرة بريدية لصناع المحتوى", "nashra"], ["دعم العملاء", "trytend"],
+    ["فواتير", "daftra"], ["عروض تقديمية", "preznta"], ["امتثال", "bynh"],
+  ])("still finds the earlier topic %s", (query, slug) => {
+    expect(rank([...sites, entry(slug, slug)], query, undefined, 1)[0]?.slug).toBe(slug);
+  });
+
+  it("does not let a chosen category hide a matching purpose", () => {
+    expect(find("تحفيظ", ["islamic"], "education")).toEqual(["tarteel", "elminshawy", "oloacademy", "new-site"]);
+  });
+
+  it("orders websites with the same purpose by style", () => {
+    expect(find("متجر عطور", ["gifts", "beauty"], undefined, ["luxury", "gold"])).toEqual(["raseel", "resal"]);
+  });
+
+  it("treats a shared feature as weaker than a purpose", () => {
+    expect(find("", ["booking", "gifts"])).toEqual(["raseel", "resal", "dima-najjar"]);
   });
 });
