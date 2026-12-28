@@ -152,6 +152,7 @@ function isCandidate(entry: Entry, { category, styles, purposes }: Choices) {
 }
 
 export function rank(entries: Entry[], query: string, category: Category | undefined, limit: number, styles: StyleId[] = [], purposes: PurposeId[] = []) {
+  styles = [...new Set(styles)];
   const phrase = normalize(query);
   const terms = requestTerms(query).map(term => ({ term, forms: wordForms(term), styles: stylesFor(term), purposes: purposesFor(term) }));
   const wantedStyles = [...new Set([...styles, ...terms.flatMap(term => term.styles)])];

@@ -55,7 +55,9 @@ it("speaks Streamable HTTP and returns structured tool output", async () => {
       note: expect.stringMatching(/not ranked by relevance.*sas \(1\)/),
     });
     const fontRequest = await client.callTool({ name: "search_inspiration", arguments: { query: "مطعم بخط عربي للعناوين", category: "food" } });
-    expect(fontRequest.structuredContent).toMatchObject({ note: expect.stringContaining("list_fonts") });
+    expect(fontRequest.structuredContent).toMatchObject({ total: 1, note: expect.stringContaining("For typefaces, call list_fonts.") });
+    const emptyFontRequest = await client.callTool({ name: "search_inspiration", arguments: { query: "خط عربي", category: "healthcare" } });
+    expect(emptyFontRequest.structuredContent).toMatchObject({ total: 0, note: expect.stringContaining("For typefaces, call list_fonts.") });
     const byPurpose = await client.callTool({ name: "search_inspiration", arguments: { query: "عطور", purposes: ["gifts"] } });
     expect(byPurpose.structuredContent).toMatchObject({ total: 0, note: expect.stringMatching(/gifts.*2 websites have no purpose labels yet/) });
     const unstyled = await client.callTool({ name: "search_inspiration", arguments: { query: "", styles: ["luxury"] } });

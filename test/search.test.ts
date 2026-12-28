@@ -189,6 +189,7 @@ describe("style search", () => {
   it("needs at least half of several styles", () => {
     const sites = [entry("nashra", "نشرة"), entry("hend-beauty", "هند"), entry("raseel", "رسيل")];
     expect(rank(sites, "", undefined, 5, ["luxury", "minimal", "calm", "gold"]).map(item => item.slug)).toEqual(["raseel", "nashra", "hend-beauty"]);
+    expect(rank(sites, "", undefined, 5, ["gold", "gold", "minimal"]).map(item => item.slug)).toContain("nashra");
     expect(rank(sites, "", undefined, 5, ["luxury", "purple", "red", "gold"]).map(item => item.slug)).toEqual(["hend-beauty", "raseel"]);
   });
 
@@ -223,6 +224,13 @@ describe("purpose search", () => {
     ["متجر عطور", ["zid"]],
   ])("finds %s in any category", (query, expected) => {
     expect(find(query).slice(0, expected.length).sort()).toEqual([...expected].sort());
+  });
+
+  it.each([
+    ["point of sale", "alcashier"], ["نشرة بريدية لصناع المحتوى", "nashra"], ["دعم العملاء", "trytend"],
+    ["فواتير", "daftra"], ["عروض تقديمية", "preznta"], ["امتثال", "bynh"],
+  ])("still finds the earlier topic %s", (query, slug) => {
+    expect(rank([...sites, entry(slug, slug)], query, undefined, 1)[0]?.slug).toBe(slug);
   });
 
   it("does not let a chosen category hide a matching purpose", () => {

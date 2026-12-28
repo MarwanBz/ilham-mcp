@@ -26,10 +26,10 @@ function toSlug(value: string, section: "websites" | "fonts") {
 }
 
 const category = z.string().trim().min(1).max(80).optional().describe([
-  "Browse one Ilham category. To find a kind of business, prefer purposes. Every website in the category counts toward total, best matches first.",
+  "Browse one Ilham category. To find a kind of business, prefer purposes. Every website in it is a match, best first, unless styles narrow it.",
   "Slugs: sas (web apps, dashboards, platforms), coaching (training, consulting, session booking), agency (creative and marketing studios), personal (portfolios, freelancers, photographers), tech (technology and AI companies), culture (arts, events, magazines, nonprofits), finance-business (finance, investment, corporate), real-estate (property, architecture, interiors), tourism (travel, hospitality), retail (a few logistics and car businesses, no online shops yet), education (courses, schools), food (one entry), healthcare (none yet). Call list_categories for current counts.",
 ].join(" "));
-const styles = z.array(z.enum(styleIds)).max(4).optional().describe("Look, mood, or main colors the user wants, translated to these values. Only websites with at least half of them are returned, closest first. Combine with category for a specific business, or omit category to search every website. Labels are Ilham MCP's own reading of each first screenshot");
+const styles = z.array(z.enum(styleIds)).max(4).optional().describe("Look, mood, or main colors the user wants, translated to these values. With purposes, they put the closest look first. On their own, only websites with at least half of them are returned. Labels are Ilham MCP's own reading of each first screenshot");
 const purposes = z.array(z.enum(purposeIds)).max(4).optional().describe("The best way to find a kind of business. Choose what the website is for, and add close substitutes when the exact business is missing: a perfume shop is gifts, beauty, jewelry; a clinic is health, therapy, booking; a law firm is consulting, booking; a wedding photographer is video, portfolio; furniture moving is logistics. Searches every category, so omit category. Combine with styles to put the closest look first. Labels are Ilham MCP's own reading of each first screenshot");
 const limit = countUpTo(20, 8, "references");
 const annotations = { readOnlyHint: true, openWorldHint: true };
@@ -143,7 +143,7 @@ export function createServer(source: ReturnType<typeof createSource>, screenshot
     if (matches[0]?.matchScope === "purpose" && unmatched.length) {
       notes.unshift(`Matched by purpose. Nothing matched: ${unmatched.slice(0, 8).join(", ")}. Present these as doing a similar job, not as the same business.`);
     }
-    if (matches.length && mentionsFonts(query)) notes.push("For typefaces, call list_fonts.");
+    if (mentionsFonts(query) && !note?.includes("list_fonts")) notes.push("For typefaces, call list_fonts.");
     if (wantedPurposes?.length) {
       const unlabelled = catalogue.entries.filter(entry => !purposesOf(entry.slug).length).length;
       if (!matches.length) notes.unshift(`No website is labelled ${wantedPurposes.join(" or ")}. Try other purposes.`);
